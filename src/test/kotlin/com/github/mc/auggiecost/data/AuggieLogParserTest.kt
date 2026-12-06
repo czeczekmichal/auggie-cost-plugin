@@ -30,7 +30,7 @@ class AuggieLogParserTest {
         val result = parser.parseFile(file)
         assertFalse(result.isNonJson)
         assertEquals(0, result.skippedMalformedObjects)
-        assertEquals("ca1bbca4-fceb-44d8-ba75-598953b06cd7", result.sessionId)
+        assertEquals("00000000-0000-4000-8000-000000000001", result.sessionId)
         assertEquals("C:/Users/...", result.sessionCwd)
         assertEquals(7, result.turns.size)
         assertEquals(bytes.size.toLong(), result.nextByteOffset)
@@ -41,7 +41,7 @@ class AuggieLogParserTest {
         assertEquals("$0.0774", MonthlyCostAggregator.formatUsd(totalCost, 4))
 
         val firstTurn = result.turns.first()
-        assertEquals("Q8P37PXrVFNongr0cc05BIB5NAAN1TVx6uBV5fCaOoY", firstTurn.dedupKey)
+        assertEquals("tx-test-001", firstTurn.dedupKey)
         assertEquals("gpt-6-2-sol", firstTurn.model)
         assertEquals(8590L, firstTurn.totalTokens)
         assertEquals("C:/Users/...", firstTurn.projectKey)
