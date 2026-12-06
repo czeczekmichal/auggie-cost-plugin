@@ -1,21 +1,44 @@
-.gradle
+# Gradle & IntelliJ Platform Gradle Plugin
+.gradle/
+.intellijPlatform/
 **/build/
 !**/src/**/build/
-
-# Ignore Gradle GUI config
-gradle-app.setting
-
-# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
-!gradle-wrapper.jar
-
-# Avoid ignore Gradle wrapper properties
-!gradle-wrapper.properties
-
-# Cache of project
 .gradletasknamecache
+gradle-app.setting
+build-cache/
+local.properties
 
-# Eclipse Gradle plugin generated files
-# Eclipse Core
+# Keep Gradle Wrapper files tracked
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Kotlin compiler caches
+.kotlin/
+kotlin-js-store/
+
+# JetBrains IDEs & other editors
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
 .project
-# JDT-specific (Eclipse Java Development Tools)
 .classpath
+.settings/
+.vscode/
+*.swp
+*.swo
+*~
+
+# JVM logs & crash dumps
+*.hprof
+hs_err_pid*
+replay_pid*
+*.log
+
+# OS metadata & local distribution archives
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.zip
