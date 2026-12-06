@@ -23,6 +23,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Free disk space for IntelliJ Platform IDEs
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -64,10 +70,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run tests, package plugin, and verify compatibility
+      - name: Run tests and package plugin
         env:
           PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
-        run: ./gradlew test buildPlugin verifyPlugin -PpluginVersion="$PLUGIN_VERSION"
+        run: ./gradlew test buildPlugin -PpluginVersion="$PLUGIN_VERSION"
+
+      - name: Verify plugin API compatibility
+        env:
+          PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
+        run: ./gradlew verifyPlugin -PpluginVersion="$PLUGIN_VERSION"
 
       - name: Locate built distribution archive
         id: dist
