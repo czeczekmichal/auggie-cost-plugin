@@ -8,15 +8,18 @@ import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.Disposer
 import com.intellij.serviceContainer.NonInjectable
+import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.COLUMNS_LARGE
 import com.intellij.ui.dsl.builder.COLUMNS_SHORT
+import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.bindIntValue
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.columns
 import com.intellij.ui.dsl.builder.panel
+import com.intellij.ui.dsl.builder.selected
 import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -52,6 +55,7 @@ class AuggieCostConfigurable : BoundConfigurable {
         lateinit var sessionsPathField: TextFieldWithBrowseButton
         lateinit var testScanButton: JButton
         lateinit var scanStatusLabel: JLabel
+        lateinit var includeSystemAndCeCheckBox: JBCheckBox
 
         return panel {
             group("Data Source (Local Only)") {
@@ -80,6 +84,54 @@ class AuggieCostConfigurable : BoundConfigurable {
                     scanStatusLabel = label("")
                         .align(AlignX.FILL)
                         .component
+                }
+            }
+
+            group("System & Context Engine (Estimated)") {
+                lateinit var includeSystemAndCeCell: Cell<JBCheckBox>
+                row {
+                    includeSystemAndCeCell =
+                        checkBox("Include estimated System & Context Engine cost")
+                            .bindSelected(
+                                { settings.state.includeSystemAndContextEngineCost },
+                                { settings.state.includeSystemAndContextEngineCost = it },
+                            )
+                }
+                includeSystemAndCeCheckBox = includeSystemAndCeCell.component
+                indent {
+                    row("Overhead percentage (%):") {
+                        textField()
+                            .columns(COLUMNS_SHORT)
+                            .bindText(
+                                {
+                                    settings.state.systemAndContextEnginePercent
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: AuggieCostSettings.DEFAULT_SYSTEM_AND_CE_PERCENT
+                                },
+                                { value ->
+                                    settings.state.systemAndContextEnginePercent = value.trim()
+                                },
+                            )
+                            .enabledIf(includeSystemAndCeCell.selected)
+                            .validationOnInput { field ->
+                                if (!includeSystemAndCeCheckBox.isSelected && field.text.isNullOrBlank()) {
+                                    null
+                                } else {
+                                    AuggieCostSettings.validateSystemAndCePercentInput(field.text)?.let(::error)
+                                }
+                            }
+                            .validationOnApply { field ->
+                                if (!includeSystemAndCeCheckBox.isSelected && field.text.isNullOrBlank()) {
+                                    null
+                                } else {
+                                    AuggieCostSettings.validateSystemAndCePercentInput(field.text)?.let(::error)
+                                }
+                            }
+                            .comment(
+                                "Local session logs omit System & Context Engine costs. " +
+                                    "Adds this percentage on top of logged usage (e.g., 10 or 12.6).",
+                            )
+                    }
                 }
             }
 

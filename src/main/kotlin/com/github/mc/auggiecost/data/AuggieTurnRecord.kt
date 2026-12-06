@@ -80,4 +80,9 @@ data class MonthlyCostSummary(
     val budgetUsd: BigDecimal?,
     val budgetUsagePercent: BigDecimal?,
     val budgetStatus: BudgetStatus,
+    val rawMonthlyCostUsd: BigDecimal = monthlyCostUsd,
+    val rawTodayCostUsd: BigDecimal = todayCostUsd,
+    val systemAndCePercent: BigDecimal? = null,
+    val systemAndCeMonthlyCostUsd: BigDecimal = BigDecimal.ZERO,
+    val systemAndCeTodayCostUsd: BigDecimal = BigDecimal.ZERO,
 )

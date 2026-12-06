@@ -45,6 +45,7 @@ data class AuggieCostSnapshot(
             monthlyBudgetUsd = globalSummary.budgetUsd,
             warningThresholdPercent = warningThresholdPercent,
             projectFilter = projectBasePath,
+            systemAndCeOverheadPercent = globalSummary.systemAndCePercent,
         )
     }
 
@@ -57,8 +58,10 @@ data class AuggieCostSnapshot(
             zoneId: ZoneId,
             budgetUsd: BigDecimal? = null,
             warningThresholdPercent: Int = MonthlyCostAggregator.DEFAULT_WARNING_THRESHOLD_PERCENT,
+            systemAndCePercent: BigDecimal? = null,
         ): AuggieCostSnapshot {
             val effectiveBudget = budgetUsd?.takeIf { it.compareTo(BigDecimal.ZERO) > 0 }
+            val effectivePercent = systemAndCePercent?.takeIf { it >= BigDecimal.ZERO }
             val summary = MonthlyCostSummary(
                 yearMonth = YearMonth.from(targetDate),
                 zoneId = zoneId,
@@ -74,6 +77,11 @@ data class AuggieCostSnapshot(
                 budgetUsd = effectiveBudget,
                 budgetUsagePercent = effectiveBudget?.let { BigDecimal.ZERO.setScale(2) },
                 budgetStatus = if (effectiveBudget != null) BudgetStatus.NORMAL else BudgetStatus.NONE,
+                rawMonthlyCostUsd = BigDecimal.ZERO,
+                rawTodayCostUsd = BigDecimal.ZERO,
+                systemAndCePercent = effectivePercent,
+                systemAndCeMonthlyCostUsd = BigDecimal.ZERO,
+                systemAndCeTodayCostUsd = BigDecimal.ZERO,
             )
             return AuggieCostSnapshot(
                 globalSummary = summary,

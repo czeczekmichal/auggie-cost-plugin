@@ -96,6 +96,7 @@ class AuggieCostServiceTest {
             state.useUtcTimezone = true
             state.monthlyBudgetUsd = "10.00"
             state.warningThresholdPercent = 80
+            state.includeSystemAndContextEngineCost = false
         }
 
         val clock = MutableClock(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC)
@@ -222,7 +223,17 @@ class AuggieCostServiceTest {
 
         val summaryText = registeredProbe!!.probe(sessionsRoot.toString())
         assertTrue(summaryText.contains("Found 1 file in 1 root"), "Unexpected probe text: $summaryText")
-        assertTrue(summaryText.contains("Dec 2026: \$4.52 (1 request)"), "Unexpected probe text: $summaryText")
+        assertTrue(
+            summaryText.contains("Dec 2026: \$4.97 (incl. 10% System & CE) (1 request)"),
+            "Unexpected probe text: $summaryText",
+        )
+
+        settings.state.includeSystemAndContextEngineCost = false
+        val rawSummaryText = registeredProbe.probe(sessionsRoot.toString())
+        assertTrue(
+            rawSummaryText.contains("Dec 2026: \$4.52 (1 request)"),
+            "Unexpected raw probe text: $rawSummaryText",
+        )
 
         val missingText = registeredProbe.probe(tempDir.resolve("does-not-exist").toString())
         assertTrue(missingText.startsWith("No sessions-v2 directory found"), "Unexpected missing text: $missingText")
@@ -249,6 +260,7 @@ class AuggieCostServiceTest {
             state.useUtcTimezone = true
             state.monthlyBudgetUsd = "10.00"
             state.warningThresholdPercent = 80
+            state.includeSystemAndContextEngineCost = false
         }
         val clock = MutableClock(Instant.parse("2026-12-31T23:59:00Z"), ZoneOffset.UTC)
         val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { activeScope = it }
@@ -282,6 +294,69 @@ class AuggieCostServiceTest {
         assertEquals(0, janSnap.globalSummary.monthlyRequests)
         assertFalse(janSnap.currentMonthTurns.any())
         assertEquals(BudgetStatus.NORMAL, janSnap.globalSummary.budgetStatus)
+    }
+
+    @Test
+    fun `system and context engine overhead defaults to 10 percent and updates in memory on settings change`(@TempDir tempDir: Path) = runBlocking {
+        val sessionsRoot = tempDir.resolve("sessions-v2")
+        val projDir = Files.createDirectories(sessionsRoot.resolve("proj"))
+        Files.writeString(
+            projDir.resolve("s.jsonl"),
+            """{"type":"session","id":"s1","timestamp":"2026-12-01T09:00:00Z","cwd":"/work/app-one"}""" + "\n" +
+                assistantLine("t1", "tx1", "2026-12-01T09:01:00Z", "10.00", "gpt-5", 100) +
+                """{"type":"session","id":"s2","timestamp":"2026-12-01T10:00:00Z","cwd":"/work/app-two"}""" + "\n" +
+                assistantLine("t2", "tx2", "2026-12-01T10:01:00Z", "5.00", "claude-sonnet-4", 200),
+        )
+
+        val settings = AuggieCostSettings().apply {
+            state.customSessionsPath = sessionsRoot.toString()
+            state.useUtcTimezone = true
+            state.monthlyBudgetUsd = "16.00"
+            state.warningThresholdPercent = 90
+        }
+        val clock = MutableClock(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC)
+        val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { activeScope = it }
+        val service = AuggieCostService(
+            coroutineScope = serviceScope,
+            pathResolver = AuggiePathResolver(PathEnvironment(userHome = tempDir.toString())),
+            logParser = AuggieLogParser(),
+            aggregator = MonthlyCostAggregator(),
+            clock = clock,
+            settingsProvider = { settings },
+            startBackgroundWork = false,
+        )
+
+        // Default 10%: 15.00 + 1.50 = 16.50 -> EXCEEDED vs $16.00 budget
+        val defaultSnap = service.refreshNow()
+        assertEquals(0, BigDecimal("10").compareTo(defaultSnap.globalSummary.systemAndCePercent))
+        assertEquals(0, BigDecimal("15.00").compareTo(defaultSnap.globalSummary.rawMonthlyCostUsd))
+        assertEquals(0, BigDecimal("1.50").compareTo(defaultSnap.globalSummary.systemAndCeMonthlyCostUsd))
+        assertEquals(0, BigDecimal("16.50").compareTo(defaultSnap.globalSummary.monthlyCostUsd))
+        assertEquals(BudgetStatus.EXCEEDED, defaultSnap.globalSummary.budgetStatus)
+        assertEquals(1, service.lastScanMetrics.fullParseCount)
+
+        // Current project scope carries the same 10% overhead
+        val appOneSnap = defaultSnap.summaryForScope("/work/app-one", currentProjectOnly = true)
+        assertEquals(0, BigDecimal("10").compareTo(appOneSnap.systemAndCePercent))
+        assertEquals(0, BigDecimal("10.00").compareTo(appOneSnap.rawMonthlyCostUsd))
+        assertEquals(0, BigDecimal("1.00").compareTo(appOneSnap.systemAndCeMonthlyCostUsd))
+        assertEquals(0, BigDecimal("11.00").compareTo(appOneSnap.monthlyCostUsd))
+
+        // Adjust to fractional 12.6% without modifying disk files -> cache hits only
+        settings.state.systemAndContextEnginePercent = "12.6"
+        val fractionalSnap = service.refreshNow()
+        assertEquals(0, service.lastScanMetrics.fullParseCount)
+        assertEquals(1, service.lastScanMetrics.cacheHitCount)
+        assertEquals(0, BigDecimal("12.6").compareTo(fractionalSnap.globalSummary.systemAndCePercent))
+        assertEquals(0, BigDecimal("1.89").compareTo(fractionalSnap.globalSummary.systemAndCeMonthlyCostUsd))
+        assertEquals(0, BigDecimal("16.89").compareTo(fractionalSnap.globalSummary.monthlyCostUsd))
+
+        // Disable overhead -> drops back to raw $15.00 (93.75% of $16.00 -> WARNING at 90% threshold)
+        settings.state.includeSystemAndContextEngineCost = false
+        val disabledSnap = service.refreshNow()
+        assertNull(disabledSnap.globalSummary.systemAndCePercent)
+        assertEquals(0, BigDecimal("15.00").compareTo(disabledSnap.globalSummary.monthlyCostUsd))
+        assertEquals(BudgetStatus.WARNING, disabledSnap.globalSummary.budgetStatus)
     }
 
     private fun assistantLine(

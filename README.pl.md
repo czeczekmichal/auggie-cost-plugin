@@ -8,8 +8,9 @@ Lekka wtyczka do IDE z rodziny JetBrains, która wyświetla na **dolnym pasku st
 
 ## Główne funkcje
 
-* **Widget na dolnym pasku stanu (`Auggie: $12.34`):** pokazuje wydatki w USD z bieżącego miesiąca kalendarzowego dla wszystkich lokalnych projektów (lub opcjonalnie tylko dla otwartego projektu).
+* **Widget na dolnym pasku stanu (`Auggie: $12.34`):** pokazuje wydatki w USD z bieżącego miesiąca kalendarzowego dla wszystkich lokalnych projektów (lub opcjonalnie tylko dla otwartego projektu), z uwzględnieniem estymacji System & Context Engine, jeśli jest włączona.
 * **100% lokalnie i offline (bez tokena API):** czyta lokalne logi sesji bezpośrednio z dysku (`~/.augment/sessions-v2`), bez podawania tokena Augment i bez wysyłania jakichkolwiek danych poza komputer.
+* **Estymacja kosztów System & Context Engine:** lokalne pliki logów nie zawierają kosztów System & Context Engine, dlatego wtyczka może doliczać konfigurowalny narzut procentowy (domyślnie włączony na `10%`, z obsługą wartości ułamkowych np. `12.6%`) do kwoty na pasku stanu, sumy dziennej (`Today`) i śledzenia budżetu, pokazując w tooltipie i popupie osobno **Usage (logs)** oraz pozycję **System & Context Engine (`<X>%`)** z wyliczoną kwotą.
 * **Budżet miesięczny ustawiany przez użytkownika:** możliwość ustawienia własnego limitu miesięcznego w USD oraz progu ostrzeżenia (domyślnie `80%`), co zmienia kolor kwoty na pasku stanu (domyślny → pomarańczowy ostrzegawczy → czerwony po przekroczeniu) oraz może wyświetlać jednorazowe w miesiącu powiadomienie w IDE.
 * **Rozbudowany tooltip i popup po kliknięciu:**
   * Najechanie myszą pokazuje koszt miesiąca, wykorzystanie budżetu, koszt dzisiejszy, liczbę zapytań, aktywny zakres oraz czas ostatniego odświeżenia.
@@ -93,6 +94,9 @@ Ustawienia znajdziesz w **Settings / Preferences → Tools → Auggie Monthly Co
 * **Data Source (Local Only):**
   * **Sessions directory:** zostaw puste, aby wtyczka automatycznie wykryła katalog sesji (`~/.augment/sessions-v2` / `%USERPROFILE%\.augment\sessions-v2`, z fallbackiem np. na `~/augment/sessions-v2`), albo wskaż własny folder.
   * **Test Scan:** wykonuje natychmiastowy testowy skan wybranego/wykrytego folderu i wyświetla liczbę plików oraz sumę za bieżący miesiąc.
+* **System & Context Engine (Estimated):**
+  * **Include estimated System & Context Engine cost:** opcja domyślnie włączona. Dolicza szacowany narzut procentowy do kosztów odczytanych z logów `sessions-v2`, aby uwzględnić koszty System & Context Engine nieobecne w lokalnych logach. Wyliczony narzut wchodzi do sumy na pasku stanu, kosztu dzisiejszego (`Today`), postępu/alertów budżetu oraz wyniku **Test Scan**.
+  * **Overhead percentage (%):** wartość procentowa z zakresu `0–1000` (domyślnie `10`; obsługuje również ułamki, np. `12.6`). Gdy opcja jest aktywna, tooltip i popup wyświetlają osobno **Usage (logs)** oraz pozycję **System & Context Engine (`<X>%`)** z założonym procentem w nawiasie i wyliczoną kwotą USD, natomiast tabele **Top Projects** i **Top Models** pokazują surowe kwoty bezpośrednio z logów.
 * **Monthly Budget:**
   * **Monthly budget (USD):** opcjonalny limit miesięczny w USD (puste pole lub `0` wyłącza śledzenie budżetu).
   * **Warning threshold (%):** próg procentowy (`1–100`, domyślnie `80`), po którym tekst na pasku zmienia kolor na ostrzegawczy.
@@ -106,7 +110,7 @@ Ustawienia znajdziesz w **Settings / Preferences → Tools → Auggie Monthly Co
 ### Zakres danych i ślad na dysku
 
 * **Tylko bieżący komputer:** wtyczka uwzględnia wyłącznie lokalne logi sesji z tej maszyny (nie pobiera danych z innych komputerów, agentów chmurowych ani CI).
-* **Dokładne obliczenia i deduplikacja:** kwoty są liczone przez `BigDecimal` na podstawie `billingMetadata.cost_usd` (z fallbackiem na `usage.cost.total`) i globalnie deduplikowane po `transaction_id` / `requestId`.
+* **Dokładne obliczenia i deduplikacja:** kwoty są liczone przez `BigDecimal` na podstawie `billingMetadata.cost_usd` (z fallbackiem na `usage.cost.total`), z opcjonalnym narzutem System & Context Engine liczonym również w `BigDecimal`, i globalnie deduplikowane po `transaction_id` / `requestId`.
 * **Brak zbędnych plików na dysku:** cache zliczeń bieżącego miesiąca istnieje **wyłącznie w pamięci RAM**; jedynym plikiem zapisywanym przez wtyczkę jest standardowa konfiguracja JetBrains (`auggieCost.xml` w katalogu opcji IDE).
 
 ---

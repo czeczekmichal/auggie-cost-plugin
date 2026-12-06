@@ -187,5 +187,72 @@ class AuggieCostStatusBarWidgetPlatformTest : BasePlatformTestCase() {
         assertTrue(labels.any { it.contains("\$12.3400") })
         assertTrue(labels.any { it.contains("claude-sonnet-4") })
         assertTrue(labels.any { it.contains("gpt-5") })
+        assertFalse(labels.any { it.contains("System & Context Engine") })
+    }
+
+    fun testSystemAndContextEngineRenderingInStatusBarTooltipAndPopup() {
+        val targetDate = LocalDate.of(2026, 12, 1)
+        val zone = ZoneOffset.UTC
+        val settings = AuggieCostSettings().apply {
+            state.useUtcTimezone = true
+            state.decimalPlaces = 2
+            state.currentProjectOnly = false
+        }
+
+        val turns = listOf(
+            AuggieTurnRecord(
+                dedupKey = "tx-1",
+                timestamp = Instant.parse("2026-12-01T08:00:00Z"),
+                costUsd = BigDecimal("10.00"),
+                creditsConsumed = BigDecimal.ZERO,
+                totalTokens = 1_500L,
+                model = "claude-sonnet-4",
+                projectKey = "/tmp/project-a",
+                sessionId = "s1",
+            ),
+        )
+
+        val aggregator = MonthlyCostAggregator()
+        val summaryWithOverhead = aggregator.aggregate(
+            turns = turns,
+            targetDate = targetDate,
+            zoneId = zone,
+            monthlyBudgetUsd = BigDecimal("50.00"),
+            warningThresholdPercent = 80,
+            systemAndCeOverheadPercent = BigDecimal("12.6"),
+        )
+        val snap = AuggieCostSnapshot(
+            globalSummary = summaryWithOverhead,
+            currentMonthTurns = turns,
+            roots = listOf(Path.of("/tmp/sessions-v2")),
+            scannedFileCount = 1,
+            parsedJsonFileCount = 1,
+            lastUpdated = Instant.parse("2026-12-01T10:00:00Z"),
+            isInitialScanComplete = true,
+            errorMessage = null,
+            targetDate = targetDate,
+            warningThresholdPercent = 80,
+        )
+
+        val state = AuggieCostStatusBarWidget.computePresentationState(snap, settings, project)
+        assertEquals("Auggie: \$11.26", state.text)
+        assertTrue(state.tooltipHtml.contains("Usage (logs): \$10.00"))
+        assertTrue(state.tooltipHtml.contains("System &amp; Context Engine (12.6%): \$1.26"))
+
+        val panel = AuggieCostBreakdownPopup.createContentPanel(
+            project = project,
+            snapshot = snap,
+            settings = settings,
+            refreshLink = ActionLink("Refresh Now"),
+            settingsLink = ActionLink("Settings..."),
+            openFolderLink = ActionLink("Open Sessions Folder"),
+        )
+        val labels = UIUtil.findComponentsOfType(panel, JBLabel::class.java).mapNotNull { it.text }
+        assertTrue(labels.any { it == "Usage (logs)" })
+        assertTrue(labels.any { it == "System & Context Engine (12.6%)" })
+        assertTrue(labels.any { it == "\$10.00" })
+        assertTrue(labels.any { it == "\$1.26" })
+        assertTrue(labels.any { it == "\$11.26" })
+        assertTrue(labels.any { it.contains("excl. System & CE") })
     }
 }

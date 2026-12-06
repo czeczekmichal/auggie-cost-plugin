@@ -82,6 +82,8 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
         var decimalPlaces by property(DEFAULT_DECIMAL_PLACES)
         var useUtcTimezone by property(false)
         var currentProjectOnly by property(false)
+        var includeSystemAndContextEngineCost by property(true)
+        var systemAndContextEnginePercent by string(DEFAULT_SYSTEM_AND_CE_PERCENT)
         var lastNotifiedMonth by string("")
         var lastNotifiedLevel by string("")
     }
@@ -123,6 +125,16 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
     fun effectiveZoneId(): ZoneId =
         if (state.useUtcTimezone) ZoneOffset.UTC else ZoneId.systemDefault()
 
+    /**
+     * Returns the configured System & Context Engine overhead percentage as a non-negative
+     * [BigDecimal], or `null` when overhead estimation is disabled.
+     */
+    fun effectiveSystemAndContextEnginePercent(): BigDecimal? {
+        if (!state.includeSystemAndContextEngineCost) return null
+        return parseValidSystemAndCePercent(state.systemAndContextEnginePercent)
+            ?: DEFAULT_SYSTEM_AND_CE_PERCENT_DECIMAL
+    }
+
     companion object {
         const val MIN_WARNING_THRESHOLD_PERCENT = 1
         const val MAX_WARNING_THRESHOLD_PERCENT = 100
@@ -135,6 +147,10 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
         const val DEFAULT_DECIMAL_PLACES = 2
         val SUPPORTED_DECIMAL_PLACES: List<Int> = listOf(2, 4)
 
+        const val DEFAULT_SYSTEM_AND_CE_PERCENT = "10"
+        val DEFAULT_SYSTEM_AND_CE_PERCENT_DECIMAL: BigDecimal = BigDecimal(DEFAULT_SYSTEM_AND_CE_PERCENT)
+        val MAX_SYSTEM_AND_CE_PERCENT: BigDecimal = BigDecimal("1000")
+
         /** Returns the application-level [AuggieCostSettings] service instance. */
         fun getInstance(): AuggieCostSettings =
             ApplicationManager.getApplication().getService(AuggieCostSettings::class.java)
@@ -143,7 +159,7 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
          * Parses [raw] into a positive [BigDecimal], returning `null` if blank, `<= 0`, or invalid.
          */
         fun parsePositiveBudget(raw: String?): BigDecimal? =
-            parseNonNegativeBudget(raw)?.takeIf { it > BigDecimal.ZERO }
+            parseNonNegativeDecimal(raw)?.takeIf { it > BigDecimal.ZERO }
 
         /**
          * Validates user-entered monthly budget text. Returns `null` when valid (blank or
@@ -151,14 +167,32 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
          */
         fun validateMonthlyBudgetInput(raw: String?): String? {
             if (raw.isNullOrBlank()) return null
-            return if (parseNonNegativeBudget(raw) == null) {
+            return if (parseNonNegativeDecimal(raw) == null) {
                 "Enter a blank value (disabled) or a non-negative number (e.g., 50 or 125.50)."
             } else {
                 null
             }
         }
 
-        private fun parseNonNegativeBudget(raw: String?): BigDecimal? {
+        /**
+         * Parses [raw] into a valid System & Context Engine percentage in `0..1000`, or `null` if
+         * blank or invalid.
+         */
+        fun parseValidSystemAndCePercent(raw: String?): BigDecimal? =
+            parseNonNegativeDecimal(raw)?.takeIf { it <= MAX_SYSTEM_AND_CE_PERCENT }
+
+        /**
+         * Validates user-entered System & Context Engine percentage text. Returns `null` when valid
+         * (`0` to `1000`, fractional values supported), or an error message otherwise.
+         */
+        fun validateSystemAndCePercentInput(raw: String?): String? {
+            if (raw.isNullOrBlank() || parseValidSystemAndCePercent(raw) == null) {
+                return "Enter a percentage between 0 and 1000 (e.g., 10 or 12.6)."
+            }
+            return null
+        }
+
+        private fun parseNonNegativeDecimal(raw: String?): BigDecimal? {
             val trimmed = raw?.trim().orEmpty()
             if (trimmed.isEmpty()) return null
             if (trimmed.startsWith('+') || trimmed.startsWith('-') || trimmed.contains('e', ignoreCase = true)) {

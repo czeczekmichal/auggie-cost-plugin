@@ -153,6 +153,7 @@ class AuggieCostService private constructor(
                 budgetUsd = initialSettings?.parsedMonthlyBudget(),
                 warningThresholdPercent = initialSettings?.effectiveWarningThresholdPercent()
                     ?: MonthlyCostAggregator.DEFAULT_WARNING_THRESHOLD_PERCENT,
+                systemAndCePercent = initialSettings?.effectiveSystemAndContextEnginePercent(),
             ),
         )
         snapshot = _snapshot.asStateFlow()
@@ -241,6 +242,7 @@ class AuggieCostService private constructor(
             monthlyBudgetUsd = settings.parsedMonthlyBudget(),
             warningThresholdPercent = settings.effectiveWarningThresholdPercent(),
             projectFilter = null,
+            systemAndCeOverheadPercent = settings.effectiveSystemAndContextEnginePercent(),
         )
 
         val monthLabel = MONTH_ABBR_FORMATTER.format(summary.yearMonth)
@@ -252,8 +254,11 @@ class AuggieCostService private constructor(
         val rootWord = if (roots.size == 1) "root" else "roots"
         val reqWord = if (summary.monthlyRequests == 1) "request" else "requests"
         val rootsDisplay = roots.joinToString(", ") { formatRootForDisplay(it) }
+        val overheadSuffix = summary.systemAndCePercent?.let { percent ->
+            " (incl. ${MonthlyCostAggregator.formatPercent(percent)}% System & CE)"
+        }.orEmpty()
 
-        return "Found ${files.size} $fileWord in ${roots.size} $rootWord ($rootsDisplay) \u2014 $monthLabel: $costFormatted (${summary.monthlyRequests} $reqWord)"
+        return "Found ${files.size} $fileWord in ${roots.size} $rootWord ($rootsDisplay) \u2014 $monthLabel: $costFormatted$overheadSuffix (${summary.monthlyRequests} $reqWord)"
     }
 
     internal fun cachedEntrySnapshot(path: Path): CachedFileSnapshot? {
@@ -528,6 +533,7 @@ class AuggieCostService private constructor(
         val mtimeCutoffMillis = monthStartCutoffMillis(currentMonth, zoneId)
         val budgetUsd = settings.parsedMonthlyBudget()
         val warningThreshold = settings.effectiveWarningThresholdPercent()
+        val systemAndCePercent = settings.effectiveSystemAndContextEnginePercent()
 
         return try {
             val roots = pathResolver.resolveRoots(settings.effectiveCustomSessionsPath())
@@ -664,6 +670,7 @@ class AuggieCostService private constructor(
                 monthlyBudgetUsd = budgetUsd,
                 warningThresholdPercent = warningThreshold,
                 projectFilter = null,
+                systemAndCeOverheadPercent = systemAndCePercent,
             )
 
             val newSnapshot = AuggieCostSnapshot(
@@ -693,6 +700,7 @@ class AuggieCostService private constructor(
                 monthlyBudgetUsd = budgetUsd,
                 warningThresholdPercent = warningThreshold,
                 projectFilter = null,
+                systemAndCeOverheadPercent = systemAndCePercent,
             )
             val errorSnapshot = prev.copy(
                 globalSummary = fallbackSummary,
@@ -738,7 +746,10 @@ class AuggieCostService private constructor(
             BudgetStatus.WARNING -> "Auggie Monthly Budget Warning" to NotificationType.WARNING
             else -> return
         }
-        val content = "Local Auggie spend for $monthLabel reached $spentStr of $budgetStr ($percentStr%)."
+        val overheadNote = summary.systemAndCePercent?.let { percent ->
+            " (incl. ${MonthlyCostAggregator.formatPercent(percent)}% System & Context Engine)"
+        }.orEmpty()
+        val content = "Local Auggie spend for $monthLabel reached $spentStr of $budgetStr ($percentStr%)$overheadNote."
 
         group.createNotification(title, content, type).notify(null)
         settings.state.lastNotifiedMonth = monthKey
