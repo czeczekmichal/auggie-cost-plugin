@@ -118,6 +118,17 @@ internal object AuggieCostUiFormatting {
             append("Monthly spend: <b>").append(monthlyCost).append("</b>")
             append(" (").append(escapeHtml(formatRequestCount(summary.monthlyRequests))).append(")<br/>")
 
+            summary.systemAndCePercent?.let { percent ->
+                val rawCost = escapeHtml(MonthlyCostAggregator.formatUsd(summary.rawMonthlyCostUsd, decimals))
+                val overheadCost = escapeHtml(
+                    MonthlyCostAggregator.formatUsd(summary.systemAndCeMonthlyCostUsd, decimals),
+                )
+                val percentLabel = escapeHtml(MonthlyCostAggregator.formatPercent(percent))
+                append("&nbsp;&nbsp;Usage (logs): ").append(rawCost).append("<br/>")
+                append("&nbsp;&nbsp;System &amp; Context Engine (").append(percentLabel).append("%): ")
+                    .append(overheadCost).append("<br/>")
+            }
+
             val budgetText = formatBudgetProgressText(summary, decimals)
             if (budgetText != null) {
                 val statusSuffix = when (summary.budgetStatus) {

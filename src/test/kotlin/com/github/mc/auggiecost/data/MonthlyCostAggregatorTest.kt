@@ -193,9 +193,82 @@ class MonthlyCostAggregatorTest {
 
             assertEquals("0", MonthlyCostAggregator.formatCredits(BigDecimal("0.00")))
             assertEquals("12.5", MonthlyCostAggregator.formatCredits(BigDecimal("12.500")))
+            assertEquals("10", MonthlyCostAggregator.formatPercent(BigDecimal("10.00")))
+            assertEquals("12.6", MonthlyCostAggregator.formatPercent(BigDecimal("12.60")))
         } finally {
             Locale.setDefault(originalLocale)
         }
+    }
+
+    @Test
+    fun `applies system and context engine overhead including fractional percentages and budget thresholds`() {
+        val targetDate = LocalDate.of(2026, 12, 15)
+        val utc = ZoneId.of("UTC")
+        val turns = listOf(
+            turn(
+                dedupKey = "t1",
+                timestamp = Instant.parse("2026-12-10T10:00:00Z"),
+                costUsd = "7.20",
+                model = "claude-sonnet",
+                projectKey = "/work/app",
+            ),
+            turn(
+                dedupKey = "t2",
+                timestamp = Instant.parse("2026-12-15T11:00:00Z"),
+                costUsd = "2.00",
+                model = "gpt-6-2-sol",
+                projectKey = "/work/app",
+            ),
+        )
+
+        val disabled = aggregator.aggregate(
+            turns = turns,
+            targetDate = targetDate,
+            zoneId = utc,
+            monthlyBudgetUsd = BigDecimal("10.00"),
+            warningThresholdPercent = 95,
+            systemAndCeOverheadPercent = null,
+        )
+        assertNull(disabled.systemAndCePercent)
+        assertEquals(0, BigDecimal("9.20").compareTo(disabled.rawMonthlyCostUsd))
+        assertEquals(0, BigDecimal("9.20").compareTo(disabled.monthlyCostUsd))
+        assertEquals(0, BigDecimal("2.00").compareTo(disabled.todayCostUsd))
+        assertEquals(0, BigDecimal.ZERO.compareTo(disabled.systemAndCeMonthlyCostUsd))
+        assertEquals(BudgetStatus.NORMAL, disabled.budgetStatus)
+
+        val defaultTenPercent = aggregator.aggregate(
+            turns = turns,
+            targetDate = targetDate,
+            zoneId = utc,
+            monthlyBudgetUsd = BigDecimal("10.00"),
+            warningThresholdPercent = 95,
+            systemAndCeOverheadPercent = BigDecimal("10"),
+        )
+        assertEquals(0, BigDecimal("10").compareTo(defaultTenPercent.systemAndCePercent))
+        assertEquals(0, BigDecimal("9.20").compareTo(defaultTenPercent.rawMonthlyCostUsd))
+        assertEquals(0, BigDecimal("0.92").compareTo(defaultTenPercent.systemAndCeMonthlyCostUsd))
+        assertEquals(0, BigDecimal("10.12").compareTo(defaultTenPercent.monthlyCostUsd))
+        assertEquals(0, BigDecimal("2.00").compareTo(defaultTenPercent.rawTodayCostUsd))
+        assertEquals(0, BigDecimal("0.20").compareTo(defaultTenPercent.systemAndCeTodayCostUsd))
+        assertEquals(0, BigDecimal("2.20").compareTo(defaultTenPercent.todayCostUsd))
+        assertEquals(BudgetStatus.EXCEEDED, defaultTenPercent.budgetStatus)
+        assertEquals(0, BigDecimal("101.20").compareTo(defaultTenPercent.budgetUsagePercent))
+        // Project and model breakdowns stay at raw logged amounts
+        assertEquals(0, BigDecimal("9.20").compareTo(defaultTenPercent.byProject.single().costUsd))
+        assertEquals(0, BigDecimal("7.20").compareTo(defaultTenPercent.byModel.first { it.model == "claude-sonnet" }.costUsd))
+
+        val fractional = aggregator.aggregate(
+            turns = turns,
+            targetDate = targetDate,
+            zoneId = utc,
+            monthlyBudgetUsd = BigDecimal("15.00"),
+            systemAndCeOverheadPercent = BigDecimal("12.6"),
+        )
+        assertEquals(0, BigDecimal("12.6").compareTo(fractional.systemAndCePercent))
+        assertEquals(0, BigDecimal("1.1592").compareTo(fractional.systemAndCeMonthlyCostUsd))
+        assertEquals(0, BigDecimal("10.3592").compareTo(fractional.monthlyCostUsd))
+        assertEquals(0, BigDecimal("0.252").compareTo(fractional.systemAndCeTodayCostUsd))
+        assertEquals(0, BigDecimal("2.252").compareTo(fractional.todayCostUsd))
     }
 
     private fun turn(

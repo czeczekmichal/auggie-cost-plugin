@@ -21,6 +21,7 @@ class MonthlyCostAggregator {
         monthlyBudgetUsd: BigDecimal? = null,
         warningThresholdPercent: Int = DEFAULT_WARNING_THRESHOLD_PERCENT,
         projectFilter: String? = null,
+        systemAndCeOverheadPercent: BigDecimal? = null,
     ): MonthlyCostSummary = aggregate(
         turns = turns.asSequence(),
         targetDate = targetDate,
@@ -28,6 +29,7 @@ class MonthlyCostAggregator {
         monthlyBudgetUsd = monthlyBudgetUsd,
         warningThresholdPercent = warningThresholdPercent,
         projectFilter = projectFilter,
+        systemAndCeOverheadPercent = systemAndCeOverheadPercent,
     )
 
     /**
@@ -40,6 +42,7 @@ class MonthlyCostAggregator {
         monthlyBudgetUsd: BigDecimal? = null,
         warningThresholdPercent: Int = DEFAULT_WARNING_THRESHOLD_PERCENT,
         projectFilter: String? = null,
+        systemAndCeOverheadPercent: BigDecimal? = null,
     ): MonthlyCostSummary {
         val targetMonth = YearMonth.from(targetDate)
         val normalizedFilter = projectFilter
@@ -131,6 +134,27 @@ class MonthlyCostAggregator {
                     .thenBy { it.model },
             )
 
+        val effectiveSystemAndCePercent = systemAndCeOverheadPercent?.takeIf { it >= BigDecimal.ZERO }
+        val rawMonthlyCostUsd = monthlyCostUsd
+        val rawTodayCostUsd = todayCostUsd
+        val systemAndCeMonthlyCostUsd: BigDecimal
+        val systemAndCeTodayCostUsd: BigDecimal
+        val totalMonthlyCostUsd: BigDecimal
+        val totalTodayCostUsd: BigDecimal
+
+        if (effectiveSystemAndCePercent == null) {
+            systemAndCeMonthlyCostUsd = BigDecimal.ZERO
+            systemAndCeTodayCostUsd = BigDecimal.ZERO
+            totalMonthlyCostUsd = rawMonthlyCostUsd
+            totalTodayCostUsd = rawTodayCostUsd
+        } else {
+            val multiplier = effectiveSystemAndCePercent.movePointLeft(2)
+            systemAndCeMonthlyCostUsd = rawMonthlyCostUsd.multiply(multiplier)
+            systemAndCeTodayCostUsd = rawTodayCostUsd.multiply(multiplier)
+            totalMonthlyCostUsd = rawMonthlyCostUsd.add(systemAndCeMonthlyCostUsd)
+            totalTodayCostUsd = rawTodayCostUsd.add(systemAndCeTodayCostUsd)
+        }
+
         val effectiveBudget = monthlyBudgetUsd?.takeIf { it.compareTo(BigDecimal.ZERO) > 0 }
         val budgetUsagePercent: BigDecimal?
         val budgetStatus: BudgetStatus
@@ -139,10 +163,10 @@ class MonthlyCostAggregator {
             budgetUsagePercent = null
             budgetStatus = BudgetStatus.NONE
         } else {
-            val scaledCostPercent = monthlyCostUsd.multiply(ONE_HUNDRED)
+            val scaledCostPercent = totalMonthlyCostUsd.multiply(ONE_HUNDRED)
             budgetUsagePercent = scaledCostPercent.divide(effectiveBudget, PERCENT_SCALE, RoundingMode.HALF_UP)
             budgetStatus = when {
-                monthlyCostUsd.compareTo(effectiveBudget) >= 0 -> BudgetStatus.EXCEEDED
+                totalMonthlyCostUsd.compareTo(effectiveBudget) >= 0 -> BudgetStatus.EXCEEDED
                 warningThresholdPercent > 0 &&
                     scaledCostPercent.compareTo(
                         effectiveBudget.multiply(BigDecimal.valueOf(warningThresholdPercent.toLong())),
@@ -154,8 +178,8 @@ class MonthlyCostAggregator {
         return MonthlyCostSummary(
             yearMonth = targetMonth,
             zoneId = zoneId,
-            monthlyCostUsd = monthlyCostUsd,
-            todayCostUsd = todayCostUsd,
+            monthlyCostUsd = totalMonthlyCostUsd,
+            todayCostUsd = totalTodayCostUsd,
             monthlyCredits = monthlyCredits,
             todayCredits = todayCredits,
             monthlyRequests = monthlyRequests,
@@ -166,6 +190,11 @@ class MonthlyCostAggregator {
             budgetUsd = effectiveBudget,
             budgetUsagePercent = budgetUsagePercent,
             budgetStatus = budgetStatus,
+            rawMonthlyCostUsd = rawMonthlyCostUsd,
+            rawTodayCostUsd = rawTodayCostUsd,
+            systemAndCePercent = effectiveSystemAndCePercent,
+            systemAndCeMonthlyCostUsd = systemAndCeMonthlyCostUsd,
+            systemAndCeTodayCostUsd = systemAndCeTodayCostUsd,
         )
     }
 
@@ -202,9 +231,16 @@ class MonthlyCostAggregator {
         /**
          * Formats a credit amount without unnecessary trailing fractional zeroes.
          */
-        fun formatCredits(credits: BigDecimal): String {
-            if (credits.compareTo(BigDecimal.ZERO) == 0) return "0"
-            return credits.stripTrailingZeros().toPlainString()
+        fun formatCredits(credits: BigDecimal): String = formatCompactDecimal(credits)
+
+        /**
+         * Formats an overhead percentage without unnecessary trailing fractional zeroes.
+         */
+        fun formatPercent(percent: BigDecimal): String = formatCompactDecimal(percent)
+
+        private fun formatCompactDecimal(value: BigDecimal): String {
+            if (value.compareTo(BigDecimal.ZERO) == 0) return "0"
+            return value.stripTrailingZeros().toPlainString()
         }
 
         private fun normalizeTurnProjectKey(rawProjectKey: String): String {

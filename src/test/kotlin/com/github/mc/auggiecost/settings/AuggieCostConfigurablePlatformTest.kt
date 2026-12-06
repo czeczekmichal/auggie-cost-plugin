@@ -68,18 +68,25 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         val sessionsField = UIUtil.findComponentOfType(panel, TextFieldWithBrowseButton::class.java)!!
         val textFields = UIUtil.findComponentsOfType(panel, JBTextField::class.java)
             .filter { it != sessionsField.textField }
-        val budgetField = textFields.single()
+        val overheadField = textFields[0]
+        val budgetField = textFields[1]
         val spinners = UIUtil.findComponentsOfType(panel, JBIntSpinner::class.java)
         val warningSpinner = spinners[0]
         val refreshSpinner = spinners[1]
         @Suppress("UNCHECKED_CAST")
         val decimalCombo = UIUtil.findComponentOfType(panel, ComboBox::class.java) as ComboBox<Int>
         val checkBoxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
-        val notifyCheckBox = checkBoxes[0]
-        val utcCheckBox = checkBoxes[1]
-        val projectOnlyCheckBox = checkBoxes[2]
+        val systemCeCheckBox = checkBoxes[0]
+        val notifyCheckBox = checkBoxes[1]
+        val utcCheckBox = checkBoxes[2]
+        val projectOnlyCheckBox = checkBoxes[3]
+
+        assertTrue(systemCeCheckBox.isSelected)
+        assertEquals("10", overheadField.text)
+        assertTrue(overheadField.isEnabled)
 
         sessionsField.text = "/tmp/custom-sessions"
+        overheadField.text = "12.6"
         budgetField.text = "75.25"
         warningSpinner.number = 90
         notifyCheckBox.isSelected = false
@@ -96,6 +103,8 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         assertFalse(ui.isModified)
         assertEquals(1, changeEvents.get())
         assertEquals("/tmp/custom-sessions", settings.state.customSessionsPath)
+        assertTrue(settings.state.includeSystemAndContextEngineCost)
+        assertEquals("12.6", settings.state.systemAndContextEnginePercent)
         assertEquals("75.25", settings.state.monthlyBudgetUsd)
         assertEquals(90, settings.state.warningThresholdPercent)
         assertFalse(settings.state.notifyOnBudgetThreshold)
@@ -104,6 +113,15 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         assertTrue(settings.state.useUtcTimezone)
         assertTrue(settings.state.currentProjectOnly)
 
+        systemCeCheckBox.isSelected = false
+        assertFalse(overheadField.isEnabled)
+        assertTrue(ui.isModified)
+        assertTrue(panel.validateAll().isEmpty())
+        ui.apply()
+        assertFalse(ui.isModified)
+        assertFalse(settings.state.includeSystemAndContextEngineCost)
+        assertEquals("12.6", settings.state.systemAndContextEnginePercent)
+
         sessionsField.text = "/tmp/unsaved"
         assertTrue(ui.isModified)
         ui.reset()
@@ -111,12 +129,15 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         assertEquals("/tmp/custom-sessions", sessionsField.text)
     }
 
-    fun testMonthlyBudgetValidationRejectsInvalidValues() {
+    fun testMonthlyBudgetAndOverheadValidationRejectInvalidValues() {
         val ui = AuggieCostConfigurable().also { configurable = it }
         val panel = ui.createComponent() as DialogPanel
         val sessionsField = UIUtil.findComponentOfType(panel, TextFieldWithBrowseButton::class.java)!!
-        val budgetField = UIUtil.findComponentsOfType(panel, JBTextField::class.java)
-            .single { it != sessionsField.textField }
+        val textFields = UIUtil.findComponentsOfType(panel, JBTextField::class.java)
+            .filter { it != sessionsField.textField }
+        val overheadField = textFields[0]
+        val budgetField = textFields[1]
+        val systemCeCheckBox = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).first()
 
         budgetField.text = "-10"
         assertFalse(panel.validateAll().isEmpty())
@@ -128,6 +149,26 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         assertTrue(panel.validateAll().isEmpty())
 
         budgetField.text = "125.50"
+        assertTrue(panel.validateAll().isEmpty())
+
+        overheadField.text = "-5"
+        assertFalse(panel.validateAll().isEmpty())
+
+        overheadField.text = "1001"
+        assertFalse(panel.validateAll().isEmpty())
+
+        overheadField.text = "abc"
+        assertFalse(panel.validateAll().isEmpty())
+
+        overheadField.text = ""
+        assertFalse(panel.validateAll().isEmpty())
+
+        // Disabling the checkbox allows an empty overhead field without blocking Apply
+        systemCeCheckBox.isSelected = false
+        assertTrue(panel.validateAll().isEmpty())
+
+        systemCeCheckBox.isSelected = true
+        overheadField.text = "12.6"
         assertTrue(panel.validateAll().isEmpty())
     }
 

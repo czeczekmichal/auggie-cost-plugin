@@ -258,6 +258,11 @@ object AuggieCostBreakdownPopup {
             }
         }
 
+        if (summary.systemAndCePercent != null && (summary.byProject.isNotEmpty() || summary.byModel.isNotEmpty())) {
+            container.add(Box.createVerticalStrut(JBUI.scale(6)))
+            container.add(mutedLabel("Project and model rows show direct log usage (excl. System & CE)."))
+        }
+
         container.add(Box.createVerticalStrut(JBUI.scale(10)))
         container.add(horizontalSeparator())
         container.add(Box.createVerticalStrut(JBUI.scale(8)))
@@ -328,10 +333,30 @@ object AuggieCostBreakdownPopup {
                 append(MonthlyCostAggregator.formatCredits(summary.todayCredits))
                 append(" credits")
             }
+            if (summary.systemAndCePercent != null && summary.rawTodayCostUsd > BigDecimal.ZERO) {
+                append("  \u2022  +")
+                append(MonthlyCostAggregator.formatUsd(summary.systemAndCeTodayCostUsd, decimals))
+                append(" est.")
+            }
         }
 
-        addKeyValueRow(panel, 0, "This month", monthlyValue, monthlyMeta, summary.budgetStatus)
-        addKeyValueRow(panel, 1, "Today", todayValue, todayMeta, BudgetStatus.NONE)
+        var rowIndex = 0
+        addKeyValueRow(panel, rowIndex++, "This month", monthlyValue, monthlyMeta, summary.budgetStatus)
+        summary.systemAndCePercent?.let { percent ->
+            val rawMonthlyValue = MonthlyCostAggregator.formatUsd(summary.rawMonthlyCostUsd, decimals)
+            val overheadMonthlyValue = MonthlyCostAggregator.formatUsd(summary.systemAndCeMonthlyCostUsd, decimals)
+            val percentLabel = MonthlyCostAggregator.formatPercent(percent)
+            addKeyValueRow(panel, rowIndex++, "Usage (logs)", rawMonthlyValue, "direct session logs", BudgetStatus.NONE)
+            addKeyValueRow(
+                panel,
+                rowIndex++,
+                "System & Context Engine ($percentLabel%)",
+                overheadMonthlyValue,
+                "estimated",
+                BudgetStatus.NONE,
+            )
+        }
+        addKeyValueRow(panel, rowIndex, "Today", todayValue, todayMeta, BudgetStatus.NONE)
         return panel
     }
 

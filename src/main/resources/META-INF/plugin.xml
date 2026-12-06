@@ -8,6 +8,7 @@
         <br/><br/>
         <ul>
             <li><b>100% Local &amp; Offline:</b> Reads local session logs from <code>~/.augment/sessions-v2</code> without network calls or API tokens.</li>
+            <li><b>System &amp; Context Engine Estimate:</b> Optionally adds a configurable overhead percentage (default <code>10%</code>, fractional values supported) to reflect System &amp; Context Engine usage omitted from local logs, shown as a separate line item in reports.</li>
             <li><b>Monthly Budget Tracking:</b> Compares monthly spend against an optional user-configured USD budget with warning thresholds and status bar color indicators.</li>
             <li><b>Project &amp; Model Breakdown:</b> Shows today's cost, budget progress, and per-project/per-model totals in the status bar tooltip and popup.</li>
         </ul>

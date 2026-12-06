@@ -32,6 +32,8 @@ class AuggieCostSettingsTest {
         assertEquals(2, state.decimalPlaces)
         assertFalse(state.useUtcTimezone)
         assertFalse(state.currentProjectOnly)
+        assertTrue(state.includeSystemAndContextEngineCost)
+        assertEquals("10", state.systemAndContextEnginePercent)
         assertEquals("", state.lastNotifiedMonth)
         assertEquals("", state.lastNotifiedLevel)
 
@@ -41,6 +43,7 @@ class AuggieCostSettingsTest {
         assertEquals(15, settings.effectiveRefreshIntervalSeconds())
         assertEquals(2, settings.effectiveDecimalPlaces())
         assertEquals(ZoneId.systemDefault(), settings.effectiveZoneId())
+        assertEquals(0, BigDecimal("10").compareTo(settings.effectiveSystemAndContextEnginePercent()))
     }
 
     @Test
@@ -81,6 +84,42 @@ class AuggieCostSettingsTest {
     }
 
     @Test
+    fun `effectiveSystemAndContextEnginePercent and validation support fractional and disabled states`() {
+        val settings = AuggieCostSettings()
+        assertEquals(0, BigDecimal("10").compareTo(settings.effectiveSystemAndContextEnginePercent()))
+
+        settings.state.systemAndContextEnginePercent = " 12.6 "
+        assertEquals(BigDecimal("12.6"), settings.effectiveSystemAndContextEnginePercent())
+
+        settings.state.systemAndContextEnginePercent = "0"
+        assertEquals(0, BigDecimal.ZERO.compareTo(settings.effectiveSystemAndContextEnginePercent()))
+
+        listOf("", "   ", "-5", "abc", "+10", "1e2", "1001").forEach { invalid ->
+            settings.state.systemAndContextEnginePercent = invalid
+            assertEquals(
+                BigDecimal("10"),
+                settings.effectiveSystemAndContextEnginePercent(),
+                "Expected fallback to 10 for invalid stored percent '$invalid'",
+            )
+            assertNotNull(
+                AuggieCostSettings.validateSystemAndCePercentInput(invalid),
+                "Expected validation error for '$invalid'",
+            )
+        }
+
+        listOf("0", "10", "12.6", "0.25", "100", "1000").forEach { valid ->
+            assertNull(
+                AuggieCostSettings.validateSystemAndCePercentInput(valid),
+                "Expected '$valid' to be valid",
+            )
+        }
+
+        settings.state.includeSystemAndContextEngineCost = false
+        settings.state.systemAndContextEnginePercent = "12.6"
+        assertNull(settings.effectiveSystemAndContextEnginePercent())
+    }
+
+    @Test
     fun `effective accessors clamp out of range values and normalize whitespace`() {
         val settings = AuggieCostSettings()
         settings.state.customSessionsPath = "  /tmp/sessions-v2  "
@@ -118,6 +157,8 @@ class AuggieCostSettingsTest {
             decimalPlaces = 4
             useUtcTimezone = true
             currentProjectOnly = true
+            includeSystemAndContextEngineCost = false
+            systemAndContextEnginePercent = "12.6"
             lastNotifiedMonth = "2026-12"
             lastNotifiedLevel = "WARNING"
         }
@@ -137,9 +178,12 @@ class AuggieCostSettingsTest {
         assertEquals(4, target.state.decimalPlaces)
         assertTrue(target.state.useUtcTimezone)
         assertTrue(target.state.currentProjectOnly)
+        assertFalse(target.state.includeSystemAndContextEngineCost)
+        assertEquals("12.6", target.state.systemAndContextEnginePercent)
         assertEquals("2026-12", target.state.lastNotifiedMonth)
         assertEquals("WARNING", target.state.lastNotifiedLevel)
         assertEquals(BigDecimal("125.50"), target.parsedMonthlyBudget())
+        assertNull(target.effectiveSystemAndContextEnginePercent())
     }
 
     @Test

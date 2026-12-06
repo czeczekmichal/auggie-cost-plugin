@@ -8,8 +8,9 @@ A lightweight JetBrains IDE plugin that displays your current calendar-month **A
 
 ## Key Features
 
-* **Bottom Status Bar Widget (`Auggie: $12.34`):** Shows your current calendar-month spend in USD across all local projects (or only the currently open project).
+* **Bottom Status Bar Widget (`Auggie: $12.34`):** Shows your current calendar-month spend in USD across all local projects (or only the currently open project), including the configurable System & Context Engine estimate when enabled.
 * **100% Local & Offline (No API Token):** Reads session log files directly from your local machine (`~/.augment/sessions-v2`), without requiring Augment API tokens or sending any data off your computer.
+* **System & Context Engine Overhead Estimate:** Because local session logs omit System & Context Engine charges, the plugin adds a configurable percentage overhead (enabled by default at `10%`, supporting fractional values like `12.6%`) to the status bar total, `Today` total, and budget tracking, while displaying **Usage (logs)** and **System & Context Engine (`<X>%`)** separately in the tooltip and popup report.
 * **User-Configured Monthly Budget:** Set an optional monthly USD budget and warning threshold (default `80%`) to color-code the status bar indicator (default → warning amber → exceeded red) and optionally receive a once-per-month IDE notification.
 * **Rich Hover Tooltip & Click Breakdown Popup:**
   * Hover for monthly spend, budget progress, today's spend, request count, active scope, and last refresh timestamp.
@@ -93,6 +94,9 @@ Open **Settings / Preferences → Tools → Auggie Monthly Cost (Local)**:
 * **Data Source (Local Only):**
   * **Sessions directory:** Leave empty to auto-detect local session directories (`~/.augment/sessions-v2` / `%USERPROFILE%\.augment\sessions-v2`, with fallbacks such as `~/augment/sessions-v2` and OS app-data directories), or select a custom folder.
   * **Test Scan:** Immediately scans the selected/detected folder and displays the file count and current-month total.
+* **System & Context Engine (Estimated):**
+  * **Include estimated System & Context Engine cost:** Enabled by default. Adds an estimated percentage overhead on top of logged usage costs to account for System & Context Engine charges not recorded in local `sessions-v2` files. The resulting total is reflected in the status bar widget, `Today` total, budget progress/alerts, and **Test Scan**.
+  * **Overhead percentage (%):** Percentage from `0` to `1000` (default `10`; fractional values such as `12.6` are supported). When enabled, the hover tooltip and breakdown popup display **Usage (logs)** alongside a dedicated **System & Context Engine (`<X>%`)** item showing the configured percentage and calculated USD cost, while **Top Projects** and **Top Models** continue to show raw direct log totals.
 * **Monthly Budget:**
   * **Monthly budget (USD):** Optional monthly spending cap (blank or `0` disables budget tracking).
   * **Warning threshold (%):** Percentage (`1–100`, default `80`) at which the status bar text switches to the warning color.
@@ -106,7 +110,7 @@ Open **Settings / Preferences → Tools → Auggie Monthly Cost (Local)**:
 ### Privacy & Disk Usage
 
 * **Local machine scope:** Only local session logs on the current workstation are included (cloud agents, CI runs, or other machines are not tracked).
-* **Exact math & deduplication:** Parses `billingMetadata.cost_usd` (falling back to `usage.cost.total`) using `BigDecimal` and deduplicates globally by `transaction_id` / `requestId`.
+* **Exact math & deduplication:** Parses `billingMetadata.cost_usd` (falling back to `usage.cost.total`) using `BigDecimal`, applies any configured System & Context Engine percentage in `BigDecimal`, and deduplicates globally by `transaction_id` / `requestId`.
 * **Minimal disk footprint:** Parsed turn records are cached **in memory only** for the current calendar month; the only file written by the plugin is JetBrains' standard settings file (`auggieCost.xml` in the IDE configuration directory).
 
 ---
