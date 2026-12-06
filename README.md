@@ -23,7 +23,30 @@ A lightweight JetBrains IDE plugin that displays your current calendar-month **A
 ## Compatibility & Requirements
 
 * **Supported IDEs:** JetBrains IDEs **2025.3+** (`sinceBuild = "253"`), verified compatible with `2025.3` and `2026.1`–`2026.3` via `verifyPlugin` (depends only on `com.intellij.modules.platform`, so it works in IntelliJ IDEA, WebStorm, PyCharm, GoLand, Rider, CLion, RustRover, etc.).
+* **To install a pre-built release:** No JDK, Gradle, or repository clone required — download the `.zip` from **GitHub Releases** and install it in your IDE.
 * **To build from source:** **JDK 21** (Gradle Wrapper `./gradlew` / `gradlew.bat` is included in the repository — no separate Gradle installation is required).
+
+---
+
+## Downloading Pre-built `.zip` from GitHub (Recommended)
+
+Instead of compiling on every machine, you can download a ready-to-install `.zip` built automatically by GitHub Actions:
+
+1. **From GitHub Releases (stable versions):**
+   Open the repository's [**Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) page and download `auggie-cost-plugin-<version>.zip` from the latest release assets.
+2. **From GitHub Actions (latest `main` / PR builds):**
+   Open the [**Actions**](https://github.com/czeczekmichal/auggie-cost-plugin/actions) tab → select the latest green **CI** workflow run → download the **`auggie-cost-plugin-zip`** artifact.
+
+### Publishing a New Release (Maintainers)
+
+* **Via Git tag:**
+  ```bash
+  git tag v0.1.0
+  git push origin v0.1.0
+  ```
+* **Or manually in GitHub UI:** Go to **Actions → Release Plugin → Run workflow**, optionally enter a version (or leave blank to use `pluginVersion` from `gradle.properties`), and click **Run workflow**.
+
+The release workflow runs `./gradlew test buildPlugin verifyPlugin` and attaches the verified `.zip` directly to a GitHub Release.
 
 ---
 
@@ -77,11 +100,11 @@ A lightweight JetBrains IDE plugin that displays your current calendar-month **A
 
 ## Installing in IntelliJ IDEA (and Other JetBrains IDEs)
 
-1. Build `build/distributions/auggie-cost-plugin-0.1.0.zip` (or download it from a release if available).
+1. Download `auggie-cost-plugin-<version>.zip` from [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (or build `build/distributions/auggie-cost-plugin-0.1.0.zip` locally).
 2. Open your JetBrains IDE (`2025.3+`).
 3. Go to **Settings / Preferences** (`Ctrl+Alt+S` on Windows/Linux, `Cmd+,` on macOS) → **Plugins**.
 4. Click the **⚙️ (gear icon)** at the top right of the Plugins panel and select **Install Plugin from Disk...**.
-5. Choose `auggie-cost-plugin-0.1.0.zip` and confirm.
+5. Choose the downloaded `auggie-cost-plugin-*.zip` file and confirm.
 6. Restart the IDE if prompted (the plugin also supports dynamic loading).
 7. Look at the **bottom-right Status Bar** — you will see **`Auggie: $...`** (or `Auggie: --` if no local `sessions-v2` directory exists yet).
 

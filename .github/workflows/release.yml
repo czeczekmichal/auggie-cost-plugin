@@ -1,0 +1,106 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Plugin version or tag (e.g. 0.1.0 or v0.1.0). Leave empty to use pluginVersion from gradle.properties.'
+        required: false
+        default: ''
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and release tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            RAW_VERSION="${REF_NAME#v}"
+            RELEASE_TAG="$REF_NAME"
+          else
+            TRIMMED_INPUT="$(printf '%s' "$INPUT_VERSION" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -n "$TRIMMED_INPUT" ]; then
+              RAW_VERSION="${TRIMMED_INPUT#v}"
+            else
+              RAW_VERSION="$(grep -E '^pluginVersion=' gradle.properties | cut -d'=' -f2- | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            fi
+            RELEASE_TAG="v${RAW_VERSION}"
+          fi
+
+          if ! [[ "$RAW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "Invalid plugin version resolved: '$RAW_VERSION'" >&2
+            exit 1
+          fi
+
+          echo "version=$RAW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved plugin version: $RAW_VERSION (tag: $RELEASE_TAG)"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run tests, package plugin, and verify compatibility
+        env:
+          PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
+        run: ./gradlew test buildPlugin verifyPlugin -PpluginVersion="$PLUGIN_VERSION"
+
+      - name: Locate built distribution archive
+        id: dist
+        env:
+          PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          ZIP_FILE="build/distributions/auggie-cost-plugin-${PLUGIN_VERSION}.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Expected distribution archive not found: $ZIP_FILE" >&2
+            ls -la build/distributions/ || true
+            exit 1
+          fi
+          echo "zip_path=$ZIP_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: auggie-cost-plugin-${{ steps.meta.outputs.version }}
+          path: ${{ steps.dist.outputs.zip_path }}
+          retention-days: 90
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_PATH: ${{ steps.dist.outputs.zip_path }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$ZIP_PATH" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$ZIP_PATH" \
+              --target "$TARGET_SHA" \
+              --title "$RELEASE_TAG" \
+              --generate-notes
+          fi
