@@ -1,0 +1,578 @@
+{
+    "type": "session",
+    "version": 3,
+    "id": "ca1bbca4-fceb-44d8-ba75-598953b06cd7",
+    "timestamp": "2026-12-01T13:07:16.067Z",
+    "cwd": "C:/Users/..."
+}
+{
+    "type": "model_change",
+    "id": "49dd7548",
+    "parentId": null,
+    "timestamp": "2026-12-01T13:07:16.760Z",
+    "provider": "augment",
+    "modelId": "gpt-6-2-sol"
+}
+{
+    "type": "thinking_level_change",
+    "id": "08514f63",
+    "parentId": "49dd7548",
+    "timestamp": "2026-12-01T13:07:16.760Z",
+    "thinkingLevel": "high",
+    "usesModelDefault": true
+}
+{
+    "type": "thinking_level_change",
+    "id": "af302ecb",
+    "parentId": "08514f63",
+    "timestamp": "2026-12-01T13:07:31.731Z",
+    "thinkingLevel": "medium"
+}
+{
+    "type": "message",
+    "id": "237151b3",
+    "parentId": "af302ecb",
+    "timestamp": "2026-12-01T13:07:40.626Z",
+    "message": {
+        "role": "user",
+        "content": [
+            {
+                "type": "text",
+                "text": " "
+            }
+        ],
+        "timestamp": 1796130460614
+    }
+}
+{
+    "type": "message",
+    "id": "bc327f14",
+    "parentId": "237151b3",
+    "timestamp": "2026-12-01T13:07:44.516Z",
+    "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 134,
+            "cacheRead": 0,
+            "cacheWrite": 8456,
+            "totalTokens": 8590,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.0287744
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130460647,
+        "requestId": "fc3d2051-21b5-4295-a99e-4821dc4d9778",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "Q8P37PXrVFNongr0cc05BIB5NAAN1TVx6uBV5fCaOoY",
+            "credits_consumed": 0,
+            "cost_usd": "0.0287744",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 0,
+            "currentMessageTokens": 267,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 0,
+            "assistantResponseTokens": 134
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "9118b457",
+    "parentId": "bc327f14",
+    "timestamp": "2026-12-01T13:07:45.062Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_95c39829fa354b2383649ae8c115987e",
+        "toolName": "bash",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130465061
+    }
+}
+{
+    "type": "message",
+    "id": "44ca1cca",
+    "parentId": "9118b457",
+    "timestamp": "2026-12-01T13:07:45.065Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_d3c9cbb5c717482c89ca1b5fc0cacdc2",
+        "toolName": "read",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130465061
+    }
+}
+{
+    "type": "message",
+    "id": "cb3bb486",
+    "parentId": "44ca1cca",
+    "timestamp": "2026-12-01T13:07:48.154Z",
+    "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 102,
+            "cacheRead": 8453,
+            "cacheWrite": 3537,
+            "totalTokens": 12092,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.013705984
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130465070,
+        "requestId": "60bac69e-eb76-4172-8fb0-2cb820f7d49b",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "FnfMwosmy-XNG8EZCd-8RVLTh75c5MQijs6jSC7WqWQ",
+            "credits_consumed": 0,
+            "cost_usd": "0.013705984",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 364,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 3517,
+            "assistantResponseTokens": 102
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "4e3b33c0",
+    "parentId": "cb3bb486",
+    "timestamp": "2026-12-01T13:07:48.659Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_d34f33a814ae428b958630c1c5bcc560",
+        "toolName": "read",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130468658
+    }
+}
+{
+    "type": "message",
+    "id": "3ce6b457",
+    "parentId": "4e3b33c0",
+    "timestamp": "2026-12-01T13:07:48.661Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_4ac20e01a6524a95bdfba34306b49d38",
+        "toolName": "bash",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130468658
+    }
+}
+{
+    "type": "message",
+    "id": "446a0a63",
+    "parentId": "3ce6b457",
+    "timestamp": "2026-12-01T13:07:53.547Z",
+    "message": {
+        "role": "assistant",
+        "content": [
+            {
+                "type": "thinking",
+                "thinking": "",
+                "thinkingSignature": "gAAAAABrDsaodmt43kN3P0yLRL9iyELDakICTvIo3wZCGjnZ_sOa8-WXlt03C6n5DTn2BGLFA-dYdXwMTpqnksFn6dkp805WETOlJfOba7ApdWexfnzzMwC8EVNgfTXmcUwmo1sQ7xTo0ThO_y--ZmLeY7xRDdH54gQuc-3-mI66rZWIIYp0rtOkOKJ9pqyX4K6_AqpkbvhvCbr37Nz41HuHENWgRjFDYupkDyAzcbcbmGCVBEx50jwSAB5PnN2funEuOVwiPbnTx9PVo7Rosee702P_wsyj1UzMkdRDl0Ubq8Ptc5UIVxBHE2AK0YSxLUGIRaKpTlAf9mwQ005pyis6R4Ldv5z0wju7Dqh5yc9k1SQzCFUGuGpvu8qoRpfoFm02wcxBEyC7j1NUwmOdbnWPUIup7RLqzCVIakiieyJRRi-gQIG1gDGSXpoiLUCvykh54doFyfTpd2C_ol6ISnozRDOaJJd9SSa7xSIwlHCwgpdcAxdPf1U2P7IH4JGKGbgt0alZe_Lp2-yFMaz9l3P9cbGYaKqoBFkTDYc8slis0yz_k9WbuJgFlqHPWVQ5tEg2wmnRm32AJrpCuhBDT51MQWb-ZHy9l8lc7SAoKS1vaAoafv3bhE_tKWMOIM7bNikHp_mlzkvOxWbak7u5IvBuZRlGsJEAN2U-rncQq8H-d6Efm63dHyXpzk42_2RLzLDXzDA_RzkFwWjBDHsvbqqmW2PguSKivHMfep3hRioYoOKN-JVO5fwpkgMlHtgs4e-R6n-ny_fmD1ROlc2fNRGVWn6YraCCokF7tmd4Jtjl4W447OiI2tj-JHKCUPnOxYh3AT5aSKWk2Zw3UaToYU4y1CmQBXxvKu4C572NSw5-oawz7ofSKJzFqpmqKkd_C7AcI8cLWqNWOKAunpD0-HgsiQdnUOdQqaM7hwZreGqPB30E7hO2IYLVCvJ44dbZSkhI7z-X4lou4IZe6ZQEq3FgRwsk5lTH4_KGUz9sdTr86Kw9sopxwSh1dPjiVBjHeGsU0brm6_GKD1BkJo30xQCur-izNLhWqC24UgHp2CcQiNXN5QP7_aGbkv-geJnXN9SvZISEKCvR7lnhwB7BA7K7BT3pS3k8pkPUpO5Yl49cGBzxn-lGQRc7gNIGZXHrbhzoQRPxYyc9iooRsLuz9aIkT1EmOR2qHg0Mk3p6JJIgXzhwiPNlLkXTCIYgx9EhUpRiU6FM6ZOucPR4vT7mL2kx87B7S9vYUf-4VkGSAHZR2oXFqkh_pce3Oj7ml-IvwKlCKnPU0U7gB0PQWs_6sJc7sC1wXVwSK5DznsrXFk_VoCjroWL1EjYaFhaWGUM8Ag0Nu5Sbu2_idgb-dgnWd71QXgNky0jDGqTTsBNKhgTy841lw20G8GDjrhbo6dmhnq-EiciPjIoIVn7X3E4oTmXvY81HIU0v11UX4gMZzXikVq9EE4i7igRrfBufc-FYPuck11KKqgWfwU1zUZSEJuNcVHZ9zhWx2RBbI2pCv9F3bkKHX0miyHP-7Z-xB48mIdJMZqOGGxhn0UQ92T6fdU8JDPLAkhrxDcfEu9GMzi_VA2mjOHGgcQOKSgQdZr9xf5M8Q7Jlac44T7ouPlIiwYKhvzZsNmJ1U8Idjs48YFLLr4L6dSm_UATNEUBmxU1q6h16ZvQD5NwwLUdVjBuUs3L09gxMJX9SF3pmCBpqs17TaTlPnwUVhm79L-FJikLHeKRX2FTS8RzL7kFDe0nSwkF7pWfTB8z6ZxVST-3zzPXWq_hJk6PlZf3daO9PZybyldKGXjIGqWl4UtejUG_Y5pAhOR9wF2Dt0kJKSNhBMqe5EDNeK6zELE-rnFAVJlKdRTZ0Syl7l8zBUY9tdgaA0ivcRRmP76AhnvHXDkRzLFq5V4GR8w1NKwBYPOSQli--WLayfgoQjOl3LzlIrsAGfROpZ8cJFT6FJ4D_iRFY6RdTojOjUoJtWAP3_cMhMklbRychFe6Odzz5WLRWSdfWc_uGLbkl9F6PNE2zuNrKEnZwYjS0bBmsOS4s148fgkzULc16B_CKsr6juH3ocCX0NnMltUkSaWZMl82nv8i-9d9UXrQSZEXt_LrKdjfoCP5V46G4PO2Lu8tRJwL42qsMEU7v_nPqYEZs_dHkBAWlR23YfpvY6ydQAib7u16Dn6qbwV5ye7vzgv76ahj3gjPWWwTpv7IBamA5iNjgZebWJELDUdazMSDwBbv0V4EP2cwtkwLd6RYw4unsewEd6MNRqUIHAHQ2Fw8HHpAriVOTOKCObLxAioJuVX-hjhW2OyTOunG1tb5ZfzMRCqx9ZsZ6LKLdHcrJQIc9WhA6qq1vQuK828C65f4TrKFL07totNxzUG-w9RZiYZ-ONU1tvM6E3SN7VczB46N8qfkA5NIa1Q2ihtAw7epoerzN6qUjghsnqFIaa-O58uq9dVJY4KNUzCYQWVM7zXXLGOd0awZgbrBiQzFPZaBZhUTC5SK7lKiTuBYsTAXici0aBkyPnNZOaSxRXgUQijiASWPVaGJyM7NFJX3NsXwirKLxPhcQ3aXo9cvGhhnhU9yY5T7qLRiRvmPkeekgPtZRysBBEnz7AmPXcNBATVi821A9hV6f6q9ficbR_c1hZnYUa41XmW8Q0YiQTKtGOi1d0l3tj3mNXoAqHvrcnvmkTobofHCRQ9TPsRqEYC3OP2Vl6rU51p-j7pfc4qvwVpjlsJNfKFRAO7YB9qjk1esX23eTTmCgD_BcVeqQvBr9oi48rJ-I947QhAMLOxxaThKSaetQYHwGJ9kLtYfMqU0jPcLVtJt5YSRXJps_P_fl1FKMx_RWq9TjCzQgCR0qqPKdUREHSOFc89zCdiv2HUyAFVI48qRYx62O19Z-WUbfM4Jnlpc-A_X5JpsISe8BAvg7yU7WmklqSVEF-MM9Y9UljvbkCwdaXWeMu41mjJ1JZyrbUecaXnI5yJLsh5L8oKxQHr_BozIGZHmkOdll3CoZ-FqTfThafD4WfhmCR0OxYDeFQKJvnp6V5lB3yxmJb6sEu9Kqg86oJp5p2gXxBJWLPhUFmQY5F1IRvonKQUlbHw8hzUJqiQ_wmkmmgCBR4UwlMzgMfEUazRsbDgZPiZx84boMHgN8wBxhXV8G0EnvImW5bfayfishgwFrTuPOPQ3oLf8Sf5GUT4tmjLFVFJRfJMq0fZmKyLrUNtDI-jXjfFUgGSH8y2YfAHxvI_gqgd5bGcG6MlpZmBbmdQr4yN-YeBxLZIWZfV8x_fqVKwWf6NhlpSCYNEmbyZpm5OpVCFMClqDVZHabkLG_5nIJr-SScXBoKOyRc2nkBmMm1ZkXo1jXLlRh0LM5rNlzYjAaqzH-ZVZ1AEcAUyrkU9eVidmVEOXrdDq79G2JZ5OEvFWpHX5qb-9wabHjxLfi88XW3HafeRMi5u5jcGBfAFULKT11lja_yHX2lxZ5Q2ee01PFLKT8rvQi3AzWFzxxfMcqH3ktru3J-IDXau6uDKNPmmhEZL0iHxRBvTe7zzyuwpxmYgV8BH3PDr8-hIz8nfz30FRMHm9Tg1iC9ga9fsFfEJd6-kucBcArPmAkfQ4V_r0Z1fZDtoCGtvW7yGeWDEFJUW9FojCUZ3-d96NVzui5fJZa_P_wNvJDHqxC27w3iya82wecTnhlaQBx2Rd4U3PBlzBc4MAnJJJKbx1tqIXCRFTVfZaiXTnDKdDlp_bOiugTzH5-sg98fMdXnjka2DN6NNOOA4mUOZyZUk3aw8aaX_0b3EwjcMVQwlaW763vx2jXDgsu2VKL4i5RqLJP1HUxfuukdpObUAVQouphXCubsrK1y7XphkMRGkdX8S1qfdcGTF6NTQLW_qq_iRb2fODKkUzOR6eKANonXPhT6ZNbi92TIqliXhWDjiV5ojeVldEoYKSNRSrkfUs9SFMB68YWPUOksvzpa53hoAsxWe_KCskRCBvtDpcecezHVgebuQstFTbzIGbfAbnj9tjw2jrUzjzMZj3JAnkNyE20jVvmyndS1d04BKtSv-ZYJG7NDxPTSReSI83OoB5HUog-w_g6fxigsXLcpTnjfjC9ovgzUWZjAIAoSQVBk4AhG4nHg3lZOqhkcRQyaA4TbaL2QefpTsueG0mJe3fgGYc86jR3-Y7Six_eAUbHPWTJ37YPNFUqqf1RnHCWBmCD7slIRcB-Ugr5JC7dRr_s9nlLBJid45iRuNxlvOcIxZ0Pj1i4iULWZNZu",
+                "thinkingProvider": "openai"
+            },
+            {
+                "type": "toolCall",
+                "id": "call_cdca2dfc06214035a90baa2f0d006041",
+                "name": "read",
+                "arguments": {
+                    "path": ""
+                }
+            },
+            {
+                "type": "toolCall",
+                "id": "call_bbf24d81dc5342d8a8fcd1a879a1a77d",
+                "name": "read",
+                "arguments": {
+                    "path": ""
+                }
+            },
+            {
+                "type": "toolCall",
+                "id": "call_0e6e5700d57b4b53ac16fb9ed308f6ca",
+                "name": "read",
+                "arguments": {
+                    "path": "README.md"
+                }
+            }
+        ],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 153,
+            "cacheRead": 11987,
+            "cacheWrite": 585,
+            "totalTokens": 12725,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.005364736
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130468664,
+        "requestId": "0b77d950-903d-42d3-93ab-4df0ae0d81e9",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "U_Qa-P1tB8EE00oyhBeaxUrQlfu2018jk0pp1gqKjhE",
+            "credits_consumed": 0,
+            "cost_usd": "0.005364736",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 3967,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 740,
+            "assistantResponseTokens": 153
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "d53be7d7",
+    "parentId": "446a0a63",
+    "timestamp": "2026-12-01T13:07:53.551Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_cdca2dfc06214035a90baa2f0d006041",
+        "toolName": "read",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130473550
+    }
+}
+{
+    "type": "message",
+    "id": "fc64a636",
+    "parentId": "d53be7d7",
+    "timestamp": "2026-12-01T13:07:53.552Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_bbf24d81dc5342d8a8fcd1a879a1a77d",
+        "toolName": "read",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130473550
+    }
+}
+{
+    "type": "message",
+    "id": "22de300e",
+    "parentId": "fc64a636",
+    "timestamp": "2026-12-01T13:07:53.553Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_0e6e5700d57b4b53ac16fb9ed308f6ca",
+        "toolName": "read",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130473550
+    }
+}
+{
+    "type": "message",
+    "id": "5b3ec5d6",
+    "parentId": "22de300e",
+    "timestamp": "2026-12-01T13:08:01.250Z",
+    "message": {
+        "role": "assistant",
+        "content": [
+            {
+                "type": "toolCall",
+                "id": "call_dc0ba798379740ea850590701f85d680",
+                "name": "edit",
+                "arguments": {
+                    "path": "",
+                    "edits": []
+                }
+            },
+            {
+                "type": "text",
+                "text": "\n"
+            }
+        ],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 481,
+            "cacheRead": 12569,
+            "cacheWrite": 2228,
+            "totalTokens": 15278,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.014895232
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130473555,
+        "requestId": "44458d87-6377-4239-a544-67999203c59a",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "ru_l0skgQPwXzBGAfF7BSPfY1wk_5ofq2j4U4c7M0_M",
+            "credits_consumed": 0,
+            "cost_usd": "0.014895232",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 4745,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 3164,
+            "assistantResponseTokens": 481
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "d08ef6d9",
+    "parentId": "5b3ec5d6",
+    "timestamp": "2026-12-01T13:08:01.261Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_dc0ba798379740ea850590701f85d680",
+        "toolName": "edit",
+        "content": [
+            {
+                "type": "text",
+                "text": "."
+            }
+        ],
+        "isError": false,
+        "timestamp": 1796130481259
+    }
+}
+{
+    "type": "message",
+    "id": "8a158a75",
+    "parentId": "d08ef6d9",
+    "timestamp": "2026-12-01T13:08:04.345Z",
+    "message": {
+        "role": "assistant",
+        "content": [
+            {
+                "type": "toolCall",
+                "id": "call_c85f12216c8e4cb29b037b4aa5ffa114",
+                "name": "bash"
+            }
+        ],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 119,
+            "cacheRead": 14794,
+            "cacheWrite": 535,
+            "totalTokens": 15448,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.005128832
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130481350,
+        "requestId": "4cb45ba6-283d-4ff0-aaef-408596f6b8f4",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "ZqmzV9uXmsl5l-M3_Kpu8wNvjuMTaio94pjoo15ZgFQ",
+            "credits_consumed": 0,
+            "cost_usd": "0.005128832",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 8568,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 61,
+            "assistantResponseTokens": 119
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "7d2c7e02",
+    "parentId": "8a158a75",
+    "timestamp": "2026-12-01T13:08:05.241Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_c85f12216c8e4cb29b037b4aa5ffa114",
+        "toolName": "bash",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130485240
+    }
+}
+{
+    "type": "message",
+    "id": "ec057345",
+    "parentId": "7d2c7e02",
+    "timestamp": "2026-12-01T13:08:07.366Z",
+    "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 38,
+            "cacheRead": 15326,
+            "cacheWrite": 240,
+            "totalTokens": 15604,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.003216128
+            }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1796130485244,
+        "requestId": "613e53c5-11ed-4f22-a52b-c23afbdf43dc",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "HS91jZ4r4ZS4Ff5mrUKPQ9ew8R_qQAySxjXreay2QrA",
+            "credits_consumed": 0,
+            "cost_usd": "0.003216128",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 8765,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 145,
+            "assistantResponseTokens": 38
+        }
+    }
+}
+{
+    "type": "message",
+    "id": "dd81c7ef",
+    "parentId": "ec057345",
+    "timestamp": "2026-12-01T13:08:18.974Z",
+    "message": {
+        "role": "toolResult",
+        "toolCallId": "call_7dda2477e5da437cb53e73c1c589a016",
+        "toolName": "bash",
+        "content": [],
+        "isError": false,
+        "timestamp": 1796130498972
+    }
+}
+{
+    "type": "message",
+    "id": "56d9dd04",
+    "parentId": "dd81c7ef",
+    "timestamp": "2026-12-01T13:08:23.165Z",
+    "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "augment-chat-stream",
+        "provider": "augment",
+        "model": "gpt-6-2-sol",
+        "usage": {
+            "input": 0,
+            "output": 156,
+            "cacheRead": 15563,
+            "cacheWrite": 726,
+            "totalTokens": 16445,
+            "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0.006312064
+            }
+        },
+        "stopReason": "stop",
+        "timestamp": 1796130498976,
+        "requestId": "453af2f6-f879-4564-b7e4-107e018c40fb",
+        "responseModel": "gpt-6-2-sol-high-272k-v1-c4-p2-agent",
+        "billingMetadata": {
+            "transaction_id": "sm_MYo6t0oxOMN0dpzeAMknTeqoZqhlLTeZBlfHSmHM",
+            "credits_consumed": 0,
+            "cost_usd": "0.006312064",
+            "usage_unit": 2,
+            "effective_model_name": "gpt-6-2-sol-high-272k-v1-c4-p2-agent"
+        },
+        "detailedContextUsage": {
+            "maxContextTokens": 304768,
+            "systemPromptTokens": 5823,
+            "chatHistoryTokens": 8941,
+            "currentMessageTokens": 0,
+            "toolDefinitionsTokens": 7305,
+            "toolResultTokens": 933,
+            "assistantResponseTokens": 156
+        }
+    }
+}
+{
+    "type": "session_info",
+    "id": "918fe6b5",
+    "parentId": "56d9dd04",
+    "timestamp": "2026-12-01T13:08:25.042Z",
+    "name": ""
+}

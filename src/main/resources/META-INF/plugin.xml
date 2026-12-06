@@ -1,0 +1,33 @@
+<idea-plugin>
+    <id>com.github.mc.auggiecost</id>
+    <name>Auggie Monthly Cost (Local)</name>
+    <vendor>mc</vendor>
+
+    <description><![CDATA[
+        Tracks local Auggie CLI usage costs for the current calendar month directly in the IDE status bar.
+        <br/><br/>
+        <ul>
+            <li><b>100% Local &amp; Offline:</b> Reads local session logs from <code>~/.augment/sessions-v2</code> without network calls or API tokens.</li>
+            <li><b>Monthly Budget Tracking:</b> Compares monthly spend against an optional user-configured USD budget with warning thresholds and status bar color indicators.</li>
+            <li><b>Project &amp; Model Breakdown:</b> Shows today's cost, budget progress, and per-project/per-model totals in the status bar tooltip and popup.</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <statusBarWidgetFactory
+                id="AuggieCostStatusBarWidget"
+                implementation="com.github.mc.auggiecost.ui.AuggieCostStatusBarWidgetFactory"/>
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.github.mc.auggiecost.settings.AuggieCostConfigurable"
+                id="com.github.mc.auggiecost.settings"
+                displayName="Auggie Monthly Cost (Local)"/>
+        <postStartupActivity
+                implementation="com.github.mc.auggiecost.service.AuggieCostStartupActivity"/>
+        <notificationGroup
+                id="Auggie Monthly Cost"
+                displayType="BALLOON"/>
+    </extensions>
+</idea-plugin>
