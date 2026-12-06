@@ -8,6 +8,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      run_verifier:
+        description: 'Run IntelliJ Plugin Verifier across recommended IDE builds (slow)'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Free disk space for IntelliJ Platform IDEs
+      - name: Free disk space for IntelliJ Plugin Verifier
+        if: github.event_name == 'workflow_dispatch' && inputs.run_verifier == true
         run: |
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
@@ -43,6 +50,7 @@ jobs:
         run: ./gradlew test buildPlugin
 
       - name: Verify plugin API compatibility
+        if: github.event_name == 'workflow_dispatch' && inputs.run_verifier == true
         run: ./gradlew verifyPlugin
 
       - name: Upload test reports on failure

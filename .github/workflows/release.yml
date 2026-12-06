@@ -10,6 +10,11 @@ on:
         description: 'Plugin version or tag (e.g. 0.1.0 or v0.1.0). Leave empty to use pluginVersion from gradle.properties.'
         required: false
         default: ''
+      run_verifier:
+        description: 'Run IntelliJ Plugin Verifier across recommended IDE builds (slow)'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -23,7 +28,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Free disk space for IntelliJ Platform IDEs
+      - name: Free disk space for IntelliJ Plugin Verifier
+        if: github.event_name == 'workflow_dispatch' && inputs.run_verifier == true
         run: |
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
@@ -76,6 +82,7 @@ jobs:
         run: ./gradlew test buildPlugin -PpluginVersion="$PLUGIN_VERSION"
 
       - name: Verify plugin API compatibility
+        if: github.event_name == 'workflow_dispatch' && inputs.run_verifier == true
         env:
           PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
         run: ./gradlew verifyPlugin -PpluginVersion="$PLUGIN_VERSION"

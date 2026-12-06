@@ -44,9 +44,9 @@ Instead of compiling on every machine, you can download a ready-to-install `.zip
   git tag v0.1.0
   git push origin v0.1.0
   ```
-* **Or manually in GitHub UI:** Go to **Actions → Release Plugin → Run workflow**, optionally enter a version (or leave blank to use `pluginVersion` from `gradle.properties`), and click **Run workflow**.
+* **Or manually in GitHub UI:** Go to **Actions → Release Plugin → Run workflow**, optionally enter a version (or leave blank to use `pluginVersion` from `gradle.properties`) and optionally check **`Run IntelliJ Plugin Verifier`** if you also want full multi-IDE API verification, then click **Run workflow**.
 
-The release workflow runs `./gradlew test buildPlugin verifyPlugin` and attaches the verified `.zip` directly to a GitHub Release.
+The release workflow runs `./gradlew test buildPlugin` (plus `./gradlew verifyPlugin` when the checkbox is enabled) and attaches the `.zip` directly to a GitHub Release.
 
 ---
 

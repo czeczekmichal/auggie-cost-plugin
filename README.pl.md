@@ -44,9 +44,9 @@ Aby nie budować wtyczki na kolejnym komputerze, pobierz gotową paczkę zbudowa
   git tag v0.1.0
   git push origin v0.1.0
   ```
-* **Lub ręcznie z UI GitHuba:** wejdź w **Actions → Release Plugin → Run workflow**, opcjonalnie wpisz wersję (albo zostaw puste, aby użyć `pluginVersion` z `gradle.properties`) i kliknij **Run workflow**.
+* **Lub ręcznie z UI GitHuba:** wejdź w **Actions → Release Plugin → Run workflow**, opcjonalnie wpisz wersję (albo zostaw puste, aby użyć `pluginVersion` z `gradle.properties`) oraz opcjonalnie zaznacz checkbox **`Run IntelliJ Plugin Verifier`**, jeśli chcesz dodatkowo zweryfikować kompatybilność z wieloma wersjami IDE, i kliknij **Run workflow**.
 
-Workflow automatycznie uruchamia `./gradlew test buildPlugin verifyPlugin` i podpina zweryfikowany plik `.zip` do nowego wydania w **GitHub Releases**.
+Workflow automatycznie uruchamia `./gradlew test buildPlugin` (oraz `./gradlew verifyPlugin`, gdy checkbox jest zaznaczony) i podpina gotowy plik `.zip` do nowego wydania w **GitHub Releases**.
 
 ---
 
