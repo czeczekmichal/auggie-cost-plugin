@@ -1,0 +1,162 @@
+package com.github.mc.auggiecost.settings
+
+import com.intellij.util.xmlb.XmlSerializer
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.math.BigDecimal
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+class AuggieCostSettingsTest {
+
+    @AfterEach
+    fun cleanupRegistry() {
+        AuggieScanProbeRegistry.unregister()
+    }
+
+    @Test
+    fun `default state values match specification`() {
+        val settings = AuggieCostSettings()
+        val state = settings.state
+
+        assertEquals("", state.customSessionsPath)
+        assertEquals("", state.monthlyBudgetUsd)
+        assertEquals(80, state.warningThresholdPercent)
+        assertTrue(state.notifyOnBudgetThreshold)
+        assertEquals(15, state.refreshIntervalSeconds)
+        assertEquals(2, state.decimalPlaces)
+        assertFalse(state.useUtcTimezone)
+        assertFalse(state.currentProjectOnly)
+        assertEquals("", state.lastNotifiedMonth)
+        assertEquals("", state.lastNotifiedLevel)
+
+        assertNull(settings.parsedMonthlyBudget())
+        assertNull(settings.effectiveCustomSessionsPath())
+        assertEquals(80, settings.effectiveWarningThresholdPercent())
+        assertEquals(15, settings.effectiveRefreshIntervalSeconds())
+        assertEquals(2, settings.effectiveDecimalPlaces())
+        assertEquals(ZoneId.systemDefault(), settings.effectiveZoneId())
+    }
+
+    @Test
+    fun `parsedMonthlyBudget handles disabled invalid and positive inputs`() {
+        val settings = AuggieCostSettings()
+
+        listOf("", "   ", "0", "0.0", "0.00", "-5", "-0.01", "abc", "+50", "1e3", "NaN").forEach { input ->
+            settings.state.monthlyBudgetUsd = input
+            assertNull(settings.parsedMonthlyBudget(), "Expected null for budget input '$input'")
+        }
+
+        settings.state.monthlyBudgetUsd = "50"
+        assertEquals(0, BigDecimal("50").compareTo(settings.parsedMonthlyBudget()))
+
+        settings.state.monthlyBudgetUsd = "125.50"
+        val parsed = settings.parsedMonthlyBudget()
+        assertNotNull(parsed)
+        assertEquals(BigDecimal("125.50"), parsed)
+
+        settings.state.monthlyBudgetUsd = "  125.50  "
+        assertEquals(BigDecimal("125.50"), settings.parsedMonthlyBudget())
+    }
+
+    @Test
+    fun `validateMonthlyBudgetInput accepts blank zero and positive decimals and rejects invalid`() {
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput(""))
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput("   "))
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput("0"))
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput("0.00"))
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput("50"))
+        assertNull(AuggieCostSettings.validateMonthlyBudgetInput("125.50"))
+
+        assertNotNull(AuggieCostSettings.validateMonthlyBudgetInput("-5"))
+        assertNotNull(AuggieCostSettings.validateMonthlyBudgetInput("-0"))
+        assertNotNull(AuggieCostSettings.validateMonthlyBudgetInput("abc"))
+        assertNotNull(AuggieCostSettings.validateMonthlyBudgetInput("+50"))
+        assertNotNull(AuggieCostSettings.validateMonthlyBudgetInput("1e3"))
+    }
+
+    @Test
+    fun `effective accessors clamp out of range values and normalize whitespace`() {
+        val settings = AuggieCostSettings()
+        settings.state.customSessionsPath = "  /tmp/sessions-v2  "
+        settings.state.warningThresholdPercent = 0
+        settings.state.refreshIntervalSeconds = 1
+        settings.state.decimalPlaces = 3
+        settings.state.useUtcTimezone = true
+
+        assertEquals("/tmp/sessions-v2", settings.effectiveCustomSessionsPath())
+        assertEquals(1, settings.effectiveWarningThresholdPercent())
+        assertEquals(5, settings.effectiveRefreshIntervalSeconds())
+        assertEquals(2, settings.effectiveDecimalPlaces())
+        assertEquals(ZoneOffset.UTC, settings.effectiveZoneId())
+
+        settings.state.customSessionsPath = "   "
+        settings.state.warningThresholdPercent = 150
+        settings.state.refreshIntervalSeconds = 9999
+        settings.state.decimalPlaces = 4
+
+        assertNull(settings.effectiveCustomSessionsPath())
+        assertEquals(100, settings.effectiveWarningThresholdPercent())
+        assertEquals(3600, settings.effectiveRefreshIntervalSeconds())
+        assertEquals(4, settings.effectiveDecimalPlaces())
+    }
+
+    @Test
+    fun `loadState and getState round trip preserves all state fields`() {
+        val source = AuggieCostSettings()
+        source.state.apply {
+            customSessionsPath = "/Users/test/.augment/sessions-v2"
+            monthlyBudgetUsd = "125.50"
+            warningThresholdPercent = 90
+            notifyOnBudgetThreshold = false
+            refreshIntervalSeconds = 30
+            decimalPlaces = 4
+            useUtcTimezone = true
+            currentProjectOnly = true
+            lastNotifiedMonth = "2026-12"
+            lastNotifiedLevel = "WARNING"
+        }
+
+        val serialized = XmlSerializer.serialize(source.state, source.state)
+        val deserializedState = XmlSerializer.deserialize(serialized, AuggieCostSettings.State::class.java)
+
+        val target = AuggieCostSettings()
+        target.loadState(deserializedState)
+
+        assertEquals(source.state, target.state)
+        assertEquals("/Users/test/.augment/sessions-v2", target.state.customSessionsPath)
+        assertEquals("125.50", target.state.monthlyBudgetUsd)
+        assertEquals(90, target.state.warningThresholdPercent)
+        assertFalse(target.state.notifyOnBudgetThreshold)
+        assertEquals(30, target.state.refreshIntervalSeconds)
+        assertEquals(4, target.state.decimalPlaces)
+        assertTrue(target.state.useUtcTimezone)
+        assertTrue(target.state.currentProjectOnly)
+        assertEquals("2026-12", target.state.lastNotifiedMonth)
+        assertEquals("WARNING", target.state.lastNotifiedLevel)
+        assertEquals(BigDecimal("125.50"), target.parsedMonthlyBudget())
+    }
+
+    @Test
+    fun `scan probe registry manages registration and safe unregister`() {
+        assertNull(AuggieScanProbeRegistry.current())
+
+        val firstProbe = AuggieScanProbe { path -> "first:$path" }
+        val secondProbe = AuggieScanProbe { path -> "second:$path" }
+
+        AuggieScanProbeRegistry.register(firstProbe)
+        assertEquals("first:/tmp", AuggieScanProbeRegistry.current()?.probe("/tmp"))
+
+        AuggieScanProbeRegistry.register(secondProbe)
+        AuggieScanProbeRegistry.unregister(firstProbe)
+        assertEquals("second:/tmp", AuggieScanProbeRegistry.current()?.probe("/tmp"))
+
+        AuggieScanProbeRegistry.unregister(secondProbe)
+        assertNull(AuggieScanProbeRegistry.current())
+    }
+}
