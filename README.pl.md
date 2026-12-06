@@ -23,7 +23,30 @@ Lekka wtyczka do IDE z rodziny JetBrains, która wyświetla na **dolnym pasku st
 ## Wymagania i kompatybilność
 
 * **Wspierane IDE:** JetBrains IDE **2025.3+** (`sinceBuild = "253"`), zweryfikowane przez `verifyPlugin` dla `2025.3` oraz `2026.1`–`2026.3` (zależność wyłącznie od `com.intellij.modules.platform`, dzięki czemu wtyczka działa w IntelliJ IDEA, WebStorm, PyCharm, GoLand, Rider, CLion, RustRover itd.).
+* **Instalacja gotowej paczki:** nie wymaga JDK, Gradle ani klonowania repozytorium — wystarczy pobrać gotowy plik `.zip` z **GitHub Releases** i zainstalować w IDE.
 * **Do zbudowania ze źródeł:** **JDK 21** (Gradle Wrapper `./gradlew` / `gradlew.bat` znajduje się w repozytorium — osobna instalacja Gradle nie jest potrzebna).
+
+---
+
+## Pobranie gotowego `.zip` z GitHuba (zalecane)
+
+Aby nie budować wtyczki na kolejnym komputerze, pobierz gotową paczkę zbudowaną automatycznie przez GitHub Actions:
+
+1. **Z zakładki GitHub Releases (wersje stabilne):**
+   Wejdź na stronę [**Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) w tym repozytorium i pobierz plik `auggie-cost-plugin-<wersja>.zip` z najnowszego wydania.
+2. **Z zakładki GitHub Actions (najnowsze buildy z `main` / PR):**
+   Wejdź w zakładkę [**Actions**](https://github.com/czeczekmichal/auggie-cost-plugin/actions) → wybierz ostatni zielony run **CI** → pobierz artefakt **`auggie-cost-plugin-zip`**.
+
+### Publikacja nowego wydania (dla utrzymujących repozytorium)
+
+* **Przez tag Git:**
+  ```bash
+  git tag v0.1.0
+  git push origin v0.1.0
+  ```
+* **Lub ręcznie z UI GitHuba:** wejdź w **Actions → Release Plugin → Run workflow**, opcjonalnie wpisz wersję (albo zostaw puste, aby użyć `pluginVersion` z `gradle.properties`) oraz opcjonalnie zaznacz checkbox **`Run IntelliJ Plugin Verifier`**, jeśli chcesz dodatkowo zweryfikować kompatybilność z wieloma wersjami IDE, i kliknij **Run workflow**.
+
+Workflow automatycznie uruchamia `./gradlew test buildPlugin` (oraz `./gradlew verifyPlugin`, gdy checkbox jest zaznaczony) i podpina gotowy plik `.zip` do nowego wydania w **GitHub Releases**.
 
 ---
 
@@ -77,11 +100,11 @@ Lekka wtyczka do IDE z rodziny JetBrains, która wyświetla na **dolnym pasku st
 
 ## Instalacja w IntelliJ IDEA (i innych IDE JetBrains)
 
-1. Zbuduj plik `build/distributions/auggie-cost-plugin-0.1.0.zip` (lub pobierz z wydania, jeśli jest dostępne).
+1. Pobierz plik `auggie-cost-plugin-<wersja>.zip` z [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (lub zbuduj lokalnie `build/distributions/auggie-cost-plugin-0.1.0.zip`).
 2. Otwórz IDE JetBrains (`2025.3+`).
 3. Wejdź w **Settings / Preferences** (`Ctrl+Alt+S` na Windows/Linux, `Cmd+,` na macOS) → **Plugins**.
 4. Kliknij ikonę **⚙️ (koło zębate)** w prawym górnym rogu zakładki Plugins i wybierz **Install Plugin from Disk...**.
-5. Wskaż plik `auggie-cost-plugin-0.1.0.zip` i zatwierdź.
+5. Wskaż pobrany plik `auggie-cost-plugin-*.zip` i zatwierdź.
 6. Zrestartuj IDE, jeśli pojawi się taka prośba (wtyczka wspiera także dynamiczne ładowanie).
 7. Na **dolnym pasku stanu** po prawej stronie pojawi się **`Auggie: $...`** (lub `Auggie: --`, jeśli lokalny katalog `sessions-v2` jeszcze nie istnieje).
 
