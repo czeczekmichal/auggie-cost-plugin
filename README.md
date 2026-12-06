@@ -2,7 +2,7 @@
 
 # Auggie Monthly Cost (Local)
 
-A lightweight JetBrains IDE plugin that displays your current calendar-month **Auggie / Augment CLI** usage cost directly in the bottom **Status Bar** — **100% locally and offline**, with no API tokens or network calls.
+A lightweight JetBrains IDE plugin that displays your current calendar-month **Auggie CLI (`1.2.0+`)** usage cost directly in the bottom **Status Bar** — **100% locally and offline**, with no API tokens or network calls.
 
 ---
 
@@ -15,42 +15,33 @@ A lightweight JetBrains IDE plugin that displays your current calendar-month **A
 * **Rich Hover Tooltip & Click Breakdown Popup:**
   * Hover for monthly spend, budget progress, today's spend, request count, active scope, and last refresh timestamp.
   * Left-click the widget to open a popup with monthly & daily totals, token/credit counters, budget progress bar, **Top Projects** and **Top Models** breakdowns, plus **Refresh Now**, **Settings...**, and **Open Sessions Folder** actions.
-* **Zero Extra JSON Dependencies:** Uses IntelliJ Platform's bundled `com.google.gson.JsonParser` paired with a streaming JSON object reader (`JsonObjectStreamReader`) that safely handles `.jsonl`, concatenated multi-line JSON files, incomplete in-flight writes, and non-JSON files.
-* **Low Overhead & Non-Blocking:** All file scanning and parsing run off the UI thread (`Dispatchers.IO`) without IntelliJ VFS indexing, using `mtime` pruning, `WatchService` + periodic fallback polling, and `FileChannel` incremental byte-offset tailing.
+* **Zero Extra JSON Dependencies:** Uses IntelliJ Platform's bundled Gson parser with streaming object reading that safely handles `.jsonl`, concatenated multi-line JSON files, incomplete in-flight writes, and non-JSON files.
+* **Low Overhead & Non-Blocking:** All file scanning and parsing run off the UI thread without IntelliJ VFS indexing, using `mtime` pruning, filesystem watching + periodic fallback polling, and incremental byte-offset tailing.
 
 ---
 
 ## Compatibility & Requirements
 
+* **Supported Auggie CLI:** **Auggie CLI `1.2.0+`** (the `1.2.x+` architecture that writes local session logs to `~/.augment/sessions-v2`). Legacy `0.x` versions (using `~/.augment/sessions` without `-v2`) are not supported; after upgrading to `1.2.0+`, older sessions can be migrated using `/import-legacy-sessions` inside Auggie CLI.
 * **Supported IDEs:** JetBrains IDEs **2025.3+** (`sinceBuild = "253"`), verified compatible with `2025.3` and `2026.1`–`2026.3` via `verifyPlugin` (depends only on `com.intellij.modules.platform`, so it works in IntelliJ IDEA, WebStorm, PyCharm, GoLand, Rider, CLion, RustRover, etc.).
 * **To install a pre-built release:** No JDK, Gradle, or repository clone required — download the `.zip` from **GitHub Releases** and install it in your IDE.
 * **To build from source:** **JDK 21** (Gradle Wrapper `./gradlew` / `gradlew.bat` is included in the repository — no separate Gradle installation is required).
 
 ---
 
-## Downloading Pre-built `.zip` from GitHub (Recommended)
+## Installation (Recommended)
 
-Instead of compiling on every machine, you can download a ready-to-install `.zip` built automatically by GitHub Actions:
-
-1. **From GitHub Releases (stable versions):**
-   Open the repository's [**Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) page and download `auggie-cost-plugin-<version>.zip` from the latest release assets.
-2. **From GitHub Actions (latest `main` / PR builds):**
-   Open the [**Actions**](https://github.com/czeczekmichal/auggie-cost-plugin/actions) tab → select the latest green **CI** workflow run → download the **`auggie-cost-plugin-zip`** artifact.
-
-### Publishing a New Release (Maintainers)
-
-* **Via Git tag:**
-  ```bash
-  git tag v0.1.0
-  git push origin v0.1.0
-  ```
-* **Or manually in GitHub UI:** Go to **Actions → Release Plugin → Run workflow**, optionally enter a version (or leave blank to use `pluginVersion` from `gradle.properties`) and optionally check **`Run IntelliJ Plugin Verifier`** if you also want full multi-IDE API verification, then click **Run workflow**.
-
-The release workflow runs `./gradlew test buildPlugin` (plus `./gradlew verifyPlugin` when the checkbox is enabled) and attaches the `.zip` directly to a GitHub Release.
+1. Download `auggie-cost-plugin-<version>.zip` from [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (or build it from source below).
+2. Open your JetBrains IDE (`2025.3+`).
+3. Go to **Settings / Preferences** (`Ctrl+Alt+S` on Windows/Linux, `Cmd+,` on macOS) → **Plugins**.
+4. Click the **⚙️ (gear icon)** at the top right of the Plugins panel and select **Install Plugin from Disk...**.
+5. Choose the downloaded `auggie-cost-plugin-*.zip` file and confirm.
+6. Restart the IDE if prompted (the plugin also supports dynamic loading).
+7. Look at the **bottom-right Status Bar** — you will see **`Auggie: $...`** (or `Auggie: --` if no local `sessions-v2` directory exists yet).
 
 ---
 
-## Building the Plugin `.zip` from Source
+## Building from Source (Optional)
 
 1. **Clone the repository:**
    ```bash
@@ -78,35 +69,14 @@ The release workflow runs `./gradlew test buildPlugin` (plus `./gradlew verifyPl
 3. **Locate the generated archive:**
    After the build finishes, the installable plugin archive is created at:
    ```text
-   build/distributions/auggie-cost-plugin-0.1.0.zip
+   build/distributions/auggie-cost-plugin-<version>.zip
    ```
 
-### Useful Development & Verification Commands
+### Development & Verification Commands
 
-* **Run all unit & IntelliJ Platform tests:**
-  ```bash
-  ./gradlew test
-  ```
-* **Run JetBrains Plugin Verifier against recommended IDE builds:**
-  ```bash
-  ./gradlew verifyPlugin
-  ```
-* **Launch a sandboxed IntelliJ IDEA instance with the plugin installed:**
-  ```bash
-  ./gradlew runIde
-  ```
-
----
-
-## Installing in IntelliJ IDEA (and Other JetBrains IDEs)
-
-1. Download `auggie-cost-plugin-<version>.zip` from [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (or build `build/distributions/auggie-cost-plugin-0.1.0.zip` locally).
-2. Open your JetBrains IDE (`2025.3+`).
-3. Go to **Settings / Preferences** (`Ctrl+Alt+S` on Windows/Linux, `Cmd+,` on macOS) → **Plugins**.
-4. Click the **⚙️ (gear icon)** at the top right of the Plugins panel and select **Install Plugin from Disk...**.
-5. Choose the downloaded `auggie-cost-plugin-*.zip` file and confirm.
-6. Restart the IDE if prompted (the plugin also supports dynamic loading).
-7. Look at the **bottom-right Status Bar** — you will see **`Auggie: $...`** (or `Auggie: --` if no local `sessions-v2` directory exists yet).
+* **Run all unit & IntelliJ Platform tests:** `./gradlew test`
+* **Run JetBrains Plugin Verifier:** `./gradlew verifyPlugin`
+* **Launch a sandboxed IDE with the plugin installed:** `./gradlew runIde`
 
 ---
 
