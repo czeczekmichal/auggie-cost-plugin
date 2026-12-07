@@ -6,6 +6,18 @@ A zero-dependency **Auggie CLI (`1.2.0+`)** extension that displays your current
 
 ---
 
+## Preview
+
+### Bottom Terminal Status Line
+
+![Auggie CLI bottom status line showing monthly and today cost breakdown](../docs/images/auggieCLI.png)
+
+### Interactive `/monthly-cost` Breakdown Overlay
+
+![Auggie CLI /monthly-cost interactive terminal overlay](../docs/images/auggieCLI-moreDetails.png)
+
+---
+
 ## Features
 
 * **Bottom Terminal Status Line:** Automatically displays `Auggie Month: $50.20 (model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` at the bottom of the interactive Auggie TUI (or `Auggie Month: $50.20/$60.00 (83.7%, model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` when a monthly budget is configured). The `(model ... / sys ...)` breakdown automatically disappears when `includeSystemAndContextEngineCost` is `false`. Status text turns yellow at `>= 80%` and red at `>= 90%` (default thresholds).
@@ -55,6 +67,23 @@ A zero-dependency **Auggie CLI (`1.2.0+`)** extension that displays your current
 4. **Verify that the cost information appears:** check the **bottom status line** of the interactive Auggie TUI for `Auggie Month: $... (Today: $...)`, and optionally run `/monthly-cost` inside the session to confirm that the breakdown overlay opens.
 
 *(Note: By default, the extension adds an estimated **10% System & Context Engine** cost. To change this percentage, run `/monthly-cost config` inside Auggie and edit `"systemAndContextEnginePercent"` in the generated `monthly-cost.json` file — see [Configuration](#configuration-monthly-costjson) below. In headless `--print` mode, Auggie does not render the interactive TUI footer; use Auggie's built-in `--show-cost` flag for non-interactive runs.)*
+
+---
+
+## Updating from GitHub (One Command)
+
+To update (or install without cloning the repository) `monthly-cost.js` directly into `~/.augment/extensions` (`%USERPROFILE%\.augment\extensions`), run:
+
+* **Windows (PowerShell):**
+  ```powershell
+  & { $ErrorActionPreference = "Stop"; $d = "$env:USERPROFILE\.augment\extensions"; New-Item -ItemType Directory -Force -Path $d | Out-Null; Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/czeczekmichal/auggie-cost-plugin/main/auggie-cli-extension/monthly-cost.js" -OutFile "$d\monthly-cost.js.tmp"; Move-Item -Force "$d\monthly-cost.js.tmp" "$d\monthly-cost.js" }
+  ```
+* **macOS / Linux:**
+  ```bash
+  mkdir -p ~/.augment/extensions && curl -fsSL "https://raw.githubusercontent.com/czeczekmichal/auggie-cost-plugin/main/auggie-cli-extension/monthly-cost.js" -o ~/.augment/extensions/monthly-cost.js.tmp && mv -f ~/.augment/extensions/monthly-cost.js.tmp ~/.augment/extensions/monthly-cost.js
+  ```
+
+Your existing `~/.augment/monthly-cost.json` settings are preserved. If `auggie` is currently running, restart it to load the updated script.
 
 ---
 

@@ -11,6 +11,18 @@ This repository provides **two ways** to monitor your local monthly spend:
 
 ---
 
+## Preview
+
+### IDE Status Bar Widget
+
+![JetBrains IDE status bar displaying Auggie monthly cost](docs/images/auggiePlugin.png)
+
+### Breakdown Popup
+
+![JetBrains IDE popup showing monthly, daily, budget, project, and model breakdowns](docs/images/auggiePluginMoreDetails.png)
+
+---
+
 ## Key Features
 
 * **Bottom Status Bar Widget (`Auggie: $12.34`):** Shows your current calendar-month spend in USD across all local projects (or only the currently open project), including the configurable System & Context Engine estimate when enabled.
@@ -43,6 +55,15 @@ This repository provides **two ways** to monitor your local monthly spend:
 5. Choose the downloaded `auggie-cost-plugin-*.zip` file and confirm.
 6. Restart the IDE if prompted (the plugin also supports dynamic loading).
 7. Look at the **bottom-right Status Bar** — you will see **`Auggie: $...`** (or `Auggie: --` if no local `sessions-v2` directory exists yet).
+
+### Updating an Existing Installation
+
+You do **not** need to uninstall the previous version first — IntelliJ matches the plugin by its ID (`com.github.mc.auggiecost`) and preserves your existing settings in `auggieCost.xml`.
+
+1. Download the new `auggie-cost-plugin-<version>.zip` from [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (or build it from source).
+2. Open **Settings / Preferences** (`Ctrl+Alt+S` on Windows/Linux, `Cmd+,` on macOS) → **Plugins** → **⚙️** → **Install Plugin from Disk...** (or drag and drop the `.zip` file onto the IDE window).
+3. Select the new `.zip` archive, click **OK**, and click **Restart IDE** when prompted.
+4. Confirm the updated version number under **Settings / Preferences → Plugins → Installed → Auggie Monthly Cost (Local)**.
 
 ---
 
@@ -118,6 +139,7 @@ Open **Settings / Preferences → Tools → Auggie Monthly Cost (Local)**:
 
 ```text
 ├── auggie-cli-extension/               # Zero-dependency Auggie CLI extension (PowerShell/terminal status + /monthly-cost)
+├── docs/images/                        # Documentation screenshots
 └── src/main/kotlin/com/github/mc/auggiecost/
     ├── data/       # Streaming JSON reader, Gson parser, path resolver, monthly BigDecimal aggregator
     ├── service/    # App-level service, incremental FileChannel cache, WatchService, budget alerts
