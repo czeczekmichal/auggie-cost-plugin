@@ -134,9 +134,21 @@ class MonthlyCostAggregatorTest {
         val date = LocalDate.of(2026, 12, 10)
         val utc = ZoneId.of("UTC")
 
-        fun runWithCost(cost: String, budget: BigDecimal?, warningPercent: Int = 80): MonthlyCostSummary {
+        fun runWithCost(
+            cost: String,
+            budget: BigDecimal?,
+            warningPercent: Int = 80,
+            criticalPercent: Int = 90,
+        ): MonthlyCostSummary {
             val turns = listOf(turn("k1", Instant.parse("2026-12-10T10:00:00Z"), cost))
-            return aggregator.aggregate(turns, date, utc, monthlyBudgetUsd = budget, warningThresholdPercent = warningPercent)
+            return aggregator.aggregate(
+                turns = turns,
+                targetDate = date,
+                zoneId = utc,
+                monthlyBudgetUsd = budget,
+                warningThresholdPercent = warningPercent,
+                criticalThresholdPercent = criticalPercent,
+            )
         }
 
         val noBudget = runWithCost("50.00", null)
@@ -160,8 +172,15 @@ class MonthlyCostAggregatorTest {
         assertEquals(BudgetStatus.WARNING, warningExact.budgetStatus)
         assertEquals(0, BigDecimal("80.00").compareTo(warningExact.budgetUsagePercent))
 
-        val warningBeforeExceeded = runWithCost("99.999", BigDecimal("100.00"))
-        assertEquals(BudgetStatus.WARNING, warningBeforeExceeded.budgetStatus)
+        val warningBeforeCritical = runWithCost("89.999", BigDecimal("100.00"))
+        assertEquals(BudgetStatus.WARNING, warningBeforeCritical.budgetStatus)
+
+        val criticalExact = runWithCost("90.00", BigDecimal("100.00"))
+        assertEquals(BudgetStatus.CRITICAL, criticalExact.budgetStatus)
+        assertEquals(0, BigDecimal("90.00").compareTo(criticalExact.budgetUsagePercent))
+
+        val criticalBeforeExceeded = runWithCost("99.999", BigDecimal("100.00"))
+        assertEquals(BudgetStatus.CRITICAL, criticalBeforeExceeded.budgetStatus)
 
         val exceededExact = runWithCost("100.00", BigDecimal("100.00"))
         assertEquals(BudgetStatus.EXCEEDED, exceededExact.budgetStatus)
@@ -173,6 +192,9 @@ class MonthlyCostAggregatorTest {
 
         val customThreshold = runWithCost("50.00", BigDecimal("100.00"), warningPercent = 50)
         assertEquals(BudgetStatus.WARNING, customThreshold.budgetStatus)
+
+        val customCritical = runWithCost("75.00", BigDecimal("100.00"), warningPercent = 50, criticalPercent = 75)
+        assertEquals(BudgetStatus.CRITICAL, customCritical.budgetStatus)
 
         val emptyWithBudget = aggregator.aggregate(emptyList(), date, utc, monthlyBudgetUsd = BigDecimal("100.00"))
         assertEquals(BudgetStatus.NORMAL, emptyWithBudget.budgetStatus)
@@ -228,6 +250,7 @@ class MonthlyCostAggregatorTest {
             monthlyBudgetUsd = BigDecimal("10.00"),
             warningThresholdPercent = 95,
             systemAndCeOverheadPercent = null,
+            criticalThresholdPercent = 98,
         )
         assertNull(disabled.systemAndCePercent)
         assertEquals(0, BigDecimal("9.20").compareTo(disabled.rawMonthlyCostUsd))

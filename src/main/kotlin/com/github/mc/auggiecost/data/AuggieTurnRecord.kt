@@ -32,13 +32,17 @@ data class ParsedFileResult(
 )
 
 /**
- * Budget consumption state relative to the user's configured monthly budget and warning threshold.
+ * Budget consumption state relative to the user's configured monthly budget and thresholds.
  */
 enum class BudgetStatus {
     NONE,
     NORMAL,
     WARNING,
+    CRITICAL,
     EXCEEDED,
+    ;
+
+    fun isAlert(): Boolean = this == WARNING || this == CRITICAL || this == EXCEEDED
 }
 
 /**

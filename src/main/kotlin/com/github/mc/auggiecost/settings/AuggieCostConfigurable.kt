@@ -163,7 +163,21 @@ class AuggieCostConfigurable : BoundConfigurable {
                                 AuggieCostSettings.MAX_WARNING_THRESHOLD_PERCENT,
                             )
                         },
-                    )
+                    ).comment("Switches status text to yellow/amber (default 80%).")
+                }
+                row("Critical (red) threshold (%):") {
+                    spinner(
+                        AuggieCostSettings.MIN_WARNING_THRESHOLD_PERCENT..AuggieCostSettings.MAX_WARNING_THRESHOLD_PERCENT,
+                        5,
+                    ).bindIntValue(
+                        { settings.effectiveCriticalThresholdPercent() },
+                        { value ->
+                            settings.state.criticalThresholdPercent = value.coerceIn(
+                                AuggieCostSettings.MIN_WARNING_THRESHOLD_PERCENT,
+                                AuggieCostSettings.MAX_WARNING_THRESHOLD_PERCENT,
+                            )
+                        },
+                    ).comment("Switches status text to red before exceeding 100% (default 90%).")
                 }
                 row {
                     checkBox("Show notification once per month when budget threshold is reached")

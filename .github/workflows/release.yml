@@ -122,3 +122,62 @@ jobs:
               --title "$RELEASE_TAG" \
               --generate-notes
           fi
+
+      - name: Bump patch version in gradle.properties on main
+        if: success()
+        env:
+          PLUGIN_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if ! [[ "$PLUGIN_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "Skipping auto-bump for pre-release or non-numeric version: $PLUGIN_VERSION"
+            exit 0
+          fi
+
+          git fetch origin main
+          git checkout -B main origin/main
+
+          NEXT_VERSION="$(python3 - <<'PY'
+          import os, re
+
+          rel_parts = [int(x) for x in os.environ["PLUGIN_VERSION"].split(".")]
+          next_from_rel = (rel_parts[0], rel_parts[1], rel_parts[2] + 1)
+
+          with open("gradle.properties", "r", encoding="utf-8", newline="") as f:
+              content = f.read()
+
+          m = re.search(r"(?m)^pluginVersion=([^\r\n]+)", content)
+          if not m:
+              raise SystemExit("pluginVersion not found in gradle.properties")
+
+          cur_raw = m.group(1).strip()
+          cur_match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", cur_raw)
+          if cur_match:
+              cur_tuple = tuple(int(g) for g in cur_match.groups())
+              if cur_tuple >= next_from_rel:
+                  print("")
+                  raise SystemExit(0)
+
+          new_ver = ".".join(str(x) for x in next_from_rel)
+          updated = re.sub(r"(?m)^pluginVersion=[^\r\n]*", f"pluginVersion={new_ver}", content, count=1)
+          with open("gradle.properties", "w", encoding="utf-8", newline="") as f:
+              f.write(updated)
+          print(new_ver)
+          PY
+          )"
+
+          if [ -z "$NEXT_VERSION" ]; then
+            echo "main pluginVersion is already at or ahead of next patch after $PLUGIN_VERSION; skipping."
+            exit 0
+          fi
+
+          if git diff --quiet gradle.properties; then
+            echo "No changes to gradle.properties."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties
+          git commit -m "Bump pluginVersion to ${NEXT_VERSION} after ${RELEASE_TAG} release [skip ci]"
+          git push origin HEAD:main

@@ -154,6 +154,8 @@ class AuggieCostService private constructor(
                 warningThresholdPercent = initialSettings?.effectiveWarningThresholdPercent()
                     ?: MonthlyCostAggregator.DEFAULT_WARNING_THRESHOLD_PERCENT,
                 systemAndCePercent = initialSettings?.effectiveSystemAndContextEnginePercent(),
+                criticalThresholdPercent = initialSettings?.effectiveCriticalThresholdPercent()
+                    ?: MonthlyCostAggregator.DEFAULT_CRITICAL_THRESHOLD_PERCENT,
             ),
         )
         snapshot = _snapshot.asStateFlow()
@@ -243,6 +245,7 @@ class AuggieCostService private constructor(
             warningThresholdPercent = settings.effectiveWarningThresholdPercent(),
             projectFilter = null,
             systemAndCeOverheadPercent = settings.effectiveSystemAndContextEnginePercent(),
+            criticalThresholdPercent = settings.effectiveCriticalThresholdPercent(),
         )
 
         val monthLabel = MONTH_ABBR_FORMATTER.format(summary.yearMonth)
@@ -533,6 +536,7 @@ class AuggieCostService private constructor(
         val mtimeCutoffMillis = monthStartCutoffMillis(currentMonth, zoneId)
         val budgetUsd = settings.parsedMonthlyBudget()
         val warningThreshold = settings.effectiveWarningThresholdPercent()
+        val criticalThreshold = settings.effectiveCriticalThresholdPercent()
         val systemAndCePercent = settings.effectiveSystemAndContextEnginePercent()
 
         return try {
@@ -671,6 +675,7 @@ class AuggieCostService private constructor(
                 warningThresholdPercent = warningThreshold,
                 projectFilter = null,
                 systemAndCeOverheadPercent = systemAndCePercent,
+                criticalThresholdPercent = criticalThreshold,
             )
 
             val newSnapshot = AuggieCostSnapshot(
@@ -684,6 +689,7 @@ class AuggieCostService private constructor(
                 errorMessage = null,
                 targetDate = targetDate,
                 warningThresholdPercent = warningThreshold,
+                criticalThresholdPercent = criticalThreshold,
             )
             _snapshot.value = newSnapshot
             maybeNotifyBudgetThreshold(summary, settings)
@@ -701,6 +707,7 @@ class AuggieCostService private constructor(
                 warningThresholdPercent = warningThreshold,
                 projectFilter = null,
                 systemAndCeOverheadPercent = systemAndCePercent,
+                criticalThresholdPercent = criticalThreshold,
             )
             val errorSnapshot = prev.copy(
                 globalSummary = fallbackSummary,
@@ -708,6 +715,7 @@ class AuggieCostService private constructor(
                 errorMessage = e.message ?: e::class.simpleName ?: "Scan error",
                 targetDate = targetDate,
                 warningThresholdPercent = warningThreshold,
+                criticalThresholdPercent = criticalThreshold,
             )
             _snapshot.value = errorSnapshot
             errorSnapshot
@@ -718,13 +726,15 @@ class AuggieCostService private constructor(
         if (!settings.state.notifyOnBudgetThreshold) return
         val budgetUsd = summary.budgetUsd ?: return
         val status = summary.budgetStatus
-        if (status != BudgetStatus.WARNING && status != BudgetStatus.EXCEEDED) return
+        val newRank = budgetAlertRank(status)
+        if (newRank == 0) return
 
         val monthKey = summary.yearMonth.toString()
         val lastMonth = settings.state.lastNotifiedMonth
         val lastLevel = settings.state.lastNotifiedLevel
         if (lastMonth == monthKey) {
-            if (lastLevel == BudgetStatus.EXCEEDED.name || lastLevel == status.name) {
+            val lastRank = budgetAlertRank(lastLevel)
+            if (lastRank >= newRank) {
                 return
             }
         }
@@ -743,6 +753,7 @@ class AuggieCostService private constructor(
 
         val (title, type) = when (status) {
             BudgetStatus.EXCEEDED -> "Auggie Monthly Budget Exceeded" to NotificationType.ERROR
+            BudgetStatus.CRITICAL -> "Auggie Monthly Budget Critical" to NotificationType.ERROR
             BudgetStatus.WARNING -> "Auggie Monthly Budget Warning" to NotificationType.WARNING
             else -> return
         }
@@ -754,6 +765,20 @@ class AuggieCostService private constructor(
         group.createNotification(title, content, type).notify(null)
         settings.state.lastNotifiedMonth = monthKey
         settings.state.lastNotifiedLevel = status.name
+    }
+
+    private fun budgetAlertRank(status: BudgetStatus): Int = when (status) {
+        BudgetStatus.WARNING -> 1
+        BudgetStatus.CRITICAL -> 2
+        BudgetStatus.EXCEEDED -> 3
+        else -> 0
+    }
+
+    private fun budgetAlertRank(levelName: String?): Int = when (levelName) {
+        BudgetStatus.WARNING.name -> 1
+        BudgetStatus.CRITICAL.name -> 2
+        BudgetStatus.EXCEEDED.name -> 3
+        else -> 0
     }
 
     private fun readFileAttributesOrNull(path: Path): BasicFileAttributes? =

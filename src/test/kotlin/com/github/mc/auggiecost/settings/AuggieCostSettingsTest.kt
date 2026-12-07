@@ -27,6 +27,7 @@ class AuggieCostSettingsTest {
         assertEquals("", state.customSessionsPath)
         assertEquals("", state.monthlyBudgetUsd)
         assertEquals(80, state.warningThresholdPercent)
+        assertEquals(90, state.criticalThresholdPercent)
         assertTrue(state.notifyOnBudgetThreshold)
         assertEquals(15, state.refreshIntervalSeconds)
         assertEquals(2, state.decimalPlaces)
@@ -40,6 +41,7 @@ class AuggieCostSettingsTest {
         assertNull(settings.parsedMonthlyBudget())
         assertNull(settings.effectiveCustomSessionsPath())
         assertEquals(80, settings.effectiveWarningThresholdPercent())
+        assertEquals(90, settings.effectiveCriticalThresholdPercent())
         assertEquals(15, settings.effectiveRefreshIntervalSeconds())
         assertEquals(2, settings.effectiveDecimalPlaces())
         assertEquals(ZoneId.systemDefault(), settings.effectiveZoneId())
@@ -124,23 +126,27 @@ class AuggieCostSettingsTest {
         val settings = AuggieCostSettings()
         settings.state.customSessionsPath = "  /tmp/sessions-v2  "
         settings.state.warningThresholdPercent = 0
+        settings.state.criticalThresholdPercent = 0
         settings.state.refreshIntervalSeconds = 1
         settings.state.decimalPlaces = 3
         settings.state.useUtcTimezone = true
 
         assertEquals("/tmp/sessions-v2", settings.effectiveCustomSessionsPath())
         assertEquals(1, settings.effectiveWarningThresholdPercent())
+        assertEquals(1, settings.effectiveCriticalThresholdPercent())
         assertEquals(5, settings.effectiveRefreshIntervalSeconds())
         assertEquals(2, settings.effectiveDecimalPlaces())
         assertEquals(ZoneOffset.UTC, settings.effectiveZoneId())
 
         settings.state.customSessionsPath = "   "
         settings.state.warningThresholdPercent = 150
+        settings.state.criticalThresholdPercent = 150
         settings.state.refreshIntervalSeconds = 9999
         settings.state.decimalPlaces = 4
 
         assertNull(settings.effectiveCustomSessionsPath())
         assertEquals(100, settings.effectiveWarningThresholdPercent())
+        assertEquals(100, settings.effectiveCriticalThresholdPercent())
         assertEquals(3600, settings.effectiveRefreshIntervalSeconds())
         assertEquals(4, settings.effectiveDecimalPlaces())
     }
@@ -151,7 +157,8 @@ class AuggieCostSettingsTest {
         source.state.apply {
             customSessionsPath = "/Users/test/.augment/sessions-v2"
             monthlyBudgetUsd = "125.50"
-            warningThresholdPercent = 90
+            warningThresholdPercent = 85
+            criticalThresholdPercent = 95
             notifyOnBudgetThreshold = false
             refreshIntervalSeconds = 30
             decimalPlaces = 4
@@ -172,7 +179,8 @@ class AuggieCostSettingsTest {
         assertEquals(source.state, target.state)
         assertEquals("/Users/test/.augment/sessions-v2", target.state.customSessionsPath)
         assertEquals("125.50", target.state.monthlyBudgetUsd)
-        assertEquals(90, target.state.warningThresholdPercent)
+        assertEquals(85, target.state.warningThresholdPercent)
+        assertEquals(95, target.state.criticalThresholdPercent)
         assertFalse(target.state.notifyOnBudgetThreshold)
         assertEquals(30, target.state.refreshIntervalSeconds)
         assertEquals(4, target.state.decimalPlaces)

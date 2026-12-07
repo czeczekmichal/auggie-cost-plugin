@@ -166,12 +166,30 @@ class AuggieCostStatusBarWidgetPlatformTest : BasePlatformTestCase() {
         assertEquals("Auggie: \$12.3400", warningState.text)
         assertEquals(BudgetStatus.WARNING, warningState.budgetStatus)
         assertEquals(AuggieCostUiFormatting.WARNING_COLOR, warningState.foreground)
+        assertTrue(warningState.tooltipHtml.contains(" — Warning"))
+
+        // 12.34 / 13.00 = 94.92% -> CRITICAL (red)
+        val criticalSummary = aggregator.aggregate(
+            turns,
+            targetDate,
+            zone,
+            monthlyBudgetUsd = BigDecimal("13.00"),
+            warningThresholdPercent = 80,
+            criticalThresholdPercent = 90,
+        )
+        val criticalSnap = normalSnap.copy(globalSummary = criticalSummary)
+        val criticalState = AuggieCostStatusBarWidget.computePresentationState(criticalSnap, settings, project)
+        assertEquals("Auggie: \$12.3400", criticalState.text)
+        assertEquals(BudgetStatus.CRITICAL, criticalState.budgetStatus)
+        assertEquals(AuggieCostUiFormatting.EXCEEDED_COLOR, criticalState.foreground)
+        assertTrue(criticalState.tooltipHtml.contains(" — Critical"))
 
         val exceededSummary = aggregator.aggregate(turns, targetDate, zone, monthlyBudgetUsd = BigDecimal("10.00"), warningThresholdPercent = 80)
         val exceededSnap = normalSnap.copy(globalSummary = exceededSummary)
         val exceededState = AuggieCostStatusBarWidget.computePresentationState(exceededSnap, settings, project)
         assertEquals(BudgetStatus.EXCEEDED, exceededState.budgetStatus)
         assertEquals(AuggieCostUiFormatting.EXCEEDED_COLOR, exceededState.foreground)
+        assertTrue(exceededState.tooltipHtml.contains(" — Exceeded"))
 
         // Verify popup content panel builds cleanly
         val panel = AuggieCostBreakdownPopup.createContentPanel(
@@ -235,9 +253,66 @@ class AuggieCostStatusBarWidgetPlatformTest : BasePlatformTestCase() {
         )
 
         val state = AuggieCostStatusBarWidget.computePresentationState(snap, settings, project)
+        // IDE status bar remains compact while tooltip includes breakdown under both Monthly and Today
         assertEquals("Auggie: \$11.26", state.text)
+        assertTrue(state.tooltipHtml.contains("Monthly spend: <b>\$11.26</b>"))
         assertTrue(state.tooltipHtml.contains("Usage (logs): \$10.00"))
         assertTrue(state.tooltipHtml.contains("System &amp; Context Engine (12.6%): \$1.26"))
+        assertTrue(state.tooltipHtml.contains("Today: \$11.26 (1 request)"))
+        val todaySection = state.tooltipHtml.substringAfter("Today:")
+        assertTrue(todaySection.contains("Usage (logs): \$10.00"))
+        assertTrue(todaySection.contains("System &amp; Context Engine (12.6%): \$1.26"))
+
+        // Verify distinct Monthly vs Today amounts in tooltip breakdown
+        val multiDayTurns = turns + AuggieTurnRecord(
+            dedupKey = "tx-earlier",
+            timestamp = Instant.parse("2026-12-02T08:00:00Z"),
+            costUsd = BigDecimal("20.00"),
+            creditsConsumed = BigDecimal.ZERO,
+            totalTokens = 500L,
+            model = "claude-sonnet-4",
+            projectKey = "/tmp/project-a",
+            sessionId = "s2",
+        )
+        val multiDaySummary = aggregator.aggregate(
+            turns = multiDayTurns,
+            targetDate = targetDate,
+            zoneId = zone,
+            monthlyBudgetUsd = BigDecimal("50.00"),
+            warningThresholdPercent = 80,
+            systemAndCeOverheadPercent = BigDecimal("10"),
+        )
+        val multiDayState = AuggieCostStatusBarWidget.computePresentationState(
+            snap.copy(globalSummary = multiDaySummary, currentMonthTurns = multiDayTurns),
+            settings,
+            project,
+        )
+        val monthTooltipPart = multiDayState.tooltipHtml.substringBefore("Today:")
+        val todayTooltipPart = multiDayState.tooltipHtml.substringAfter("Today:")
+        assertEquals("Auggie: \$33.00", multiDayState.text)
+        assertTrue(monthTooltipPart.contains("Usage (logs): \$30.00"))
+        assertTrue(monthTooltipPart.contains("System &amp; Context Engine (10%): \$3.00"))
+        assertTrue(multiDayState.tooltipHtml.contains("Today: \$11.00"))
+        assertTrue(todayTooltipPart.contains("Usage (logs): \$10.00"))
+        assertTrue(todayTooltipPart.contains("System &amp; Context Engine (10%): \$1.00"))
+
+        // Disabling overhead removes System & CE breakdown lines from tooltip cleanly
+        val noOverheadSummary = aggregator.aggregate(
+            turns = turns,
+            targetDate = targetDate,
+            zoneId = zone,
+            monthlyBudgetUsd = BigDecimal("50.00"),
+            warningThresholdPercent = 80,
+            systemAndCeOverheadPercent = null,
+        )
+        val noOverheadState = AuggieCostStatusBarWidget.computePresentationState(
+            snap.copy(globalSummary = noOverheadSummary),
+            settings,
+            project,
+        )
+        assertEquals("Auggie: \$10.00", noOverheadState.text)
+        assertFalse(noOverheadState.tooltipHtml.contains("Usage (logs):"))
+        assertFalse(noOverheadState.tooltipHtml.contains("System &amp; Context Engine"))
 
         val panel = AuggieCostBreakdownPopup.createContentPanel(
             project = project,

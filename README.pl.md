@@ -16,7 +16,7 @@ Repozytorium zawiera **dwa sposoby** śledzenia lokalnych kosztów:
 * **Widget na dolnym pasku stanu (`Auggie: $12.34`):** pokazuje wydatki w USD z bieżącego miesiąca kalendarzowego dla wszystkich lokalnych projektów (lub opcjonalnie tylko dla otwartego projektu), z uwzględnieniem estymacji System & Context Engine, jeśli jest włączona.
 * **100% lokalnie i offline (bez tokena API):** czyta lokalne logi sesji bezpośrednio z dysku (`~/.augment/sessions-v2`), bez podawania tokena Augment i bez wysyłania jakichkolwiek danych poza komputer.
 * **Estymacja kosztów System & Context Engine:** lokalne pliki logów nie zawierają kosztów System & Context Engine, dlatego wtyczka może doliczać konfigurowalny narzut procentowy (domyślnie włączony na `10%`, z obsługą wartości ułamkowych np. `12.6%`) do kwoty na pasku stanu, sumy dziennej (`Today`) i śledzenia budżetu, pokazując w tooltipie i popupie osobno **Usage (logs)** oraz pozycję **System & Context Engine (`<X>%`)** z wyliczoną kwotą.
-* **Budżet miesięczny ustawiany przez użytkownika:** możliwość ustawienia własnego limitu miesięcznego w USD oraz progu ostrzeżenia (domyślnie `80%`), co zmienia kolor kwoty na pasku stanu (domyślny → pomarańczowy ostrzegawczy → czerwony po przekroczeniu) oraz może wyświetlać jednorazowe w miesiącu powiadomienie w IDE.
+* **Budżet miesięczny ustawiany przez użytkownika:** możliwość ustawienia własnego limitu miesięcznego w USD, progu ostrzegawczego (domyślnie `80%`) oraz krytycznego progu czerwonego (domyślnie `90%`), co zmienia kolor kwoty na pasku stanu (`<80%` domyślny → `>=80%` żółty/bursztynowy → `>=90%` / `>=100%` czerwony) oraz może wyświetlać powiadomienia w IDE.
 * **Rozbudowany tooltip i popup po kliknięciu:**
   * Najechanie myszą pokazuje koszt miesiąca, wykorzystanie budżetu, koszt dzisiejszy, liczbę zapytań, aktywny zakres oraz czas ostatniego odświeżenia.
   * Kliknięcie otwiera okienko popup z podsumowaniem miesiąca i dnia, licznikiem tokenów/kredytów, paskiem postępu budżetu, rozbiciem **Top Projects** oraz **Top Models**, a także akcjami **Refresh Now**, **Settings...** i **Open Sessions Folder**.
@@ -94,11 +94,12 @@ Ustawienia znajdziesz w **Settings / Preferences → Tools → Auggie Monthly Co
   * **Test Scan:** wykonuje natychmiastowy testowy skan wybranego/wykrytego folderu i wyświetla liczbę plików oraz sumę za bieżący miesiąc.
 * **System & Context Engine (Estimated):**
   * **Include estimated System & Context Engine cost:** opcja domyślnie włączona. Dolicza szacowany narzut procentowy do kosztów odczytanych z logów `sessions-v2`, aby uwzględnić koszty System & Context Engine nieobecne w lokalnych logach. Wyliczony narzut wchodzi do sumy na pasku stanu, kosztu dzisiejszego (`Today`), postępu/alertów budżetu oraz wyniku **Test Scan**.
-  * **Overhead percentage (%):** wartość procentowa z zakresu `0–1000` (domyślnie `10`; obsługuje również ułamki, np. `12.6`). Gdy opcja jest aktywna, tooltip i popup wyświetlają osobno **Usage (logs)** oraz pozycję **System & Context Engine (`<X>%`)** z założonym procentem w nawiasie i wyliczoną kwotą USD, natomiast tabele **Top Projects** i **Top Models** pokazują surowe kwoty bezpośrednio z logów.
+  * **Overhead percentage (%):** wartość procentowa z zakresu `0–1000` (domyślnie `10`; obsługuje również ułamki, np. `12.6`). Gdy opcja jest aktywna, tooltip wyświetla osobno **Usage (logs)** oraz **System & Context Engine (`<X>%`)** zarówno pod wydatkiem miesięcznym, jak i pod `Today` (przy zachowaniu krótkiego napisu `Auggie: $...` na samym pasku stanu), popup pokazuje je w podsumowaniu miesiąca, a tabele **Top Projects** i **Top Models** zachowują surowe kwoty z logów.
 * **Monthly Budget:**
   * **Monthly budget (USD):** opcjonalny limit miesięczny w USD (puste pole lub `0` wyłącza śledzenie budżetu).
-  * **Warning threshold (%):** próg procentowy (`1–100`, domyślnie `80`), po którym tekst na pasku zmienia kolor na ostrzegawczy.
-  * **Show notification once per month when budget threshold is reached:** włącza/wyłącza jednorazowe w miesiącu powiadomienie w IDE po osiągnięciu progu ostrzegawczego lub `100%` budżetu.
+  * **Warning threshold (%):** próg procentowy (`1–100`, domyślnie `80`), po którym tekst na pasku zmienia kolor na żółty/bursztynowy.
+  * **Critical (red) threshold (%):** próg procentowy (`1–100`, domyślnie `90`), po którym tekst na pasku zmienia kolor na czerwony.
+  * **Show notification once per month when budget threshold is reached:** włącza/wyłącza jednorazowe w miesiącu powiadomienia w IDE po osiągnięciu progu ostrzegawczego, krytycznego lub `100%` budżetu.
 * **Display & Behavior:**
   * **Refresh interval (seconds):** zapasowy interwał odświeżania (`5–3600`, domyślnie `15`; zmiany na dysku są też wykrywane na bieżąco przez `WatchService`).
   * **Decimal places:** dokładność wyświetlania kwot — `$0.00` (`2`) lub `$0.0000` (`4`).

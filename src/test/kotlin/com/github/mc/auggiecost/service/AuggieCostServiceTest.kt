@@ -351,12 +351,12 @@ class AuggieCostServiceTest {
         assertEquals(0, BigDecimal("1.89").compareTo(fractionalSnap.globalSummary.systemAndCeMonthlyCostUsd))
         assertEquals(0, BigDecimal("16.89").compareTo(fractionalSnap.globalSummary.monthlyCostUsd))
 
-        // Disable overhead -> drops back to raw $15.00 (93.75% of $16.00 -> WARNING at 90% threshold)
+        // Disable overhead -> drops back to raw $15.00 (93.75% of $16.00 -> CRITICAL at 90% red threshold)
         settings.state.includeSystemAndContextEngineCost = false
         val disabledSnap = service.refreshNow()
         assertNull(disabledSnap.globalSummary.systemAndCePercent)
         assertEquals(0, BigDecimal("15.00").compareTo(disabledSnap.globalSummary.monthlyCostUsd))
-        assertEquals(BudgetStatus.WARNING, disabledSnap.globalSummary.budgetStatus)
+        assertEquals(BudgetStatus.CRITICAL, disabledSnap.globalSummary.budgetStatus)
     }
 
     private fun assistantLine(
