@@ -2,7 +2,12 @@
 
 # Auggie Monthly Cost (Local)
 
-A lightweight JetBrains IDE plugin that displays your current calendar-month **Auggie CLI (`1.2.0+`)** usage cost directly in the bottom **Status Bar** — **100% locally and offline**, with no API tokens or network calls.
+A lightweight, **100% local and offline** solution for tracking your current calendar-month **Auggie CLI (`1.2.0+`)** usage cost — with no API tokens or network calls.
+
+This repository provides **two ways** to monitor your local monthly spend:
+
+1. **JetBrains IDE Plugin** *(this project's root)* — displays `Auggie: $...` in the bottom IDE **Status Bar** with hover tooltip, budget alerts, and click-to-open breakdown popup.
+2. **Auggie CLI Extension (PowerShell / Terminal)** — a zero-dependency JavaScript extension for `auggie` (`~/.augment/extensions/monthly-cost.js`) that displays the monthly cost directly in the **bottom status line** of the Auggie terminal UI and adds the `/monthly-cost` breakdown command. See [**`auggie-cli-extension/README.md`**](auggie-cli-extension/README.md) ([Polski](auggie-cli-extension/README.pl.md)).
 
 ---
 
@@ -111,9 +116,10 @@ Open **Settings / Preferences → Tools → Auggie Monthly Cost (Local)**:
 ## Project Structure
 
 ```text
-src/main/kotlin/com/github/mc/auggiecost/
-├── data/       # Streaming JSON reader, Gson parser, path resolver, monthly BigDecimal aggregator
-├── service/    # App-level service, incremental FileChannel cache, WatchService, budget alerts
-├── settings/   # PersistentStateComponent (auggieCost.xml) & Kotlin UI DSL v2 settings panel
-└── ui/         # StatusBarWidgetFactory, CustomStatusBarWidget, formatting helpers, breakdown JBPopup
+├── auggie-cli-extension/               # Zero-dependency Auggie CLI extension (PowerShell/terminal status + /monthly-cost)
+└── src/main/kotlin/com/github/mc/auggiecost/
+    ├── data/       # Streaming JSON reader, Gson parser, path resolver, monthly BigDecimal aggregator
+    ├── service/    # App-level service, incremental FileChannel cache, WatchService, budget alerts
+    ├── settings/   # PersistentStateComponent (auggieCost.xml) & Kotlin UI DSL v2 settings panel
+    └── ui/         # StatusBarWidgetFactory, CustomStatusBarWidget, formatting helpers, breakdown JBPopup
 ```

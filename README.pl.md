@@ -2,7 +2,12 @@
 
 # Auggie Monthly Cost (Local)
 
-Lekka wtyczka do IDE z rodziny JetBrains, która wyświetla na **dolnym pasku stanu (Status Bar)** bieżące koszty korzystania z **Auggie CLI (`1.2.0+`)** w aktualnym miesiącu kalendarzowym — **w 100% lokalnie i offline**, bez tokenów API i bez zapytań sieciowych.
+Lekkie rozwiązanie działające **w 100% lokalnie i offline**, które zlicza bieżące koszty korzystania z **Auggie CLI (`1.2.0+`)** w aktualnym miesiącu kalendarzowym — bez tokenów API i bez zapytań sieciowych.
+
+Repozytorium zawiera **dwa sposoby** śledzenia lokalnych kosztów:
+
+1. **Wtyczka do JetBrains IDE** *(główny projekt poniżej)* — wyświetla `Auggie: $...` na dolnym pasku stanu (**Status Bar**) z tooltipem, alertami budżetowymi i okienkiem rozbicia po kliknięciu.
+2. **Rozszerzenie do Auggie CLI (PowerShell / Terminal)** — bezależnościowe rozszerzenie JavaScript dla `auggie` (`~/.augment/extensions/monthly-cost.js`), które pokazuje koszt miesięczny na **dolnym pasku terminala** w TUI Auggie oraz dodaje komendę `/monthly-cost`. Instrukcja instalacji i osobnej konfiguracji znajduje się w [**`auggie-cli-extension/README.pl.md`**](auggie-cli-extension/README.pl.md) ([English](auggie-cli-extension/README.md)).
 
 ---
 
@@ -111,9 +116,10 @@ Ustawienia znajdziesz w **Settings / Preferences → Tools → Auggie Monthly Co
 ## Struktura projektu
 
 ```text
-src/main/kotlin/com/github/mc/auggiecost/
-├── data/       # Strumieniowy czytnik JSON, parser Gson, wyszukiwanie ścieżek, agregator BigDecimal
-├── service/    # Serwis aplikacyjny, przyrostowy cache FileChannel, WatchService, alerty budżetowe
-├── settings/   # PersistentStateComponent (auggieCost.xml) oraz panel ustawień Kotlin UI DSL v2
-└── ui/         # StatusBarWidgetFactory, CustomStatusBarWidget, formatowanie oraz okno popup JBPopup
+├── auggie-cli-extension/               # Rozszerzenie Auggie CLI (pasek na dole w PowerShellu/terminalu + /monthly-cost)
+└── src/main/kotlin/com/github/mc/auggiecost/
+    ├── data/       # Strumieniowy czytnik JSON, parser Gson, wyszukiwanie ścieżek, agregator BigDecimal
+    ├── service/    # Serwis aplikacyjny, przyrostowy cache FileChannel, WatchService, alerty budżetowe
+    ├── settings/   # PersistentStateComponent (auggieCost.xml) oraz panel ustawień Kotlin UI DSL v2
+    └── ui/         # StatusBarWidgetFactory, CustomStatusBarWidget, formatowanie oraz okno popup JBPopup
 ```

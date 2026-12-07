@@ -1,0 +1,15 @@
+{
+  "name": "auggie-monthly-cost-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Auggie CLI extension displaying local monthly usage cost in the terminal footer and via /monthly-cost.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "pi": {
+    "extensions": [
+      "./monthly-cost.js"
+    ]
+  }
+}
