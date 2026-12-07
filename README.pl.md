@@ -11,6 +11,18 @@ Repozytorium zawiera **dwa sposoby** śledzenia lokalnych kosztów:
 
 ---
 
+## Podgląd
+
+### Widget na pasku stanu IDE
+
+![Widget na dolnym pasku stanu w JetBrains IDE pokazujący koszt miesięczny Auggie](docs/images/auggiePlugin.png)
+
+### Okienko szczegółowego rozbicia (Popup)
+
+![Okno popup w JetBrains IDE z rozbiciem na miesiąc, dzień, budżet, projekty i modele](docs/images/auggiePluginMoreDetails.png)
+
+---
+
 ## Główne funkcje
 
 * **Widget na dolnym pasku stanu (`Auggie: $12.34`):** pokazuje wydatki w USD z bieżącego miesiąca kalendarzowego dla wszystkich lokalnych projektów (lub opcjonalnie tylko dla otwartego projektu), z uwzględnieniem estymacji System & Context Engine, jeśli jest włączona.
@@ -43,6 +55,15 @@ Repozytorium zawiera **dwa sposoby** śledzenia lokalnych kosztów:
 5. Wskaż pobrany plik `auggie-cost-plugin-*.zip` i zatwierdź.
 6. Zrestartuj IDE, jeśli pojawi się taka prośba (wtyczka wspiera także dynamiczne ładowanie).
 7. Na **dolnym pasku stanu** po prawej stronie pojawi się **`Auggie: $...`** (lub `Auggie: --`, jeśli lokalny katalog `sessions-v2` jeszcze nie istnieje).
+
+### Aktualizacja zainstalowanej wtyczki
+
+Nie musisz wcześniej odinstalowywać starszej wersji — IntelliJ rozpoznaje wtyczkę po jej ID (`com.github.mc.auggiecost`) i podmienia ją, zachowując Twoje ustawienia w `auggieCost.xml`.
+
+1. Pobierz nowy plik `auggie-cost-plugin-<wersja>.zip` z [**GitHub Releases**](https://github.com/czeczekmichal/auggie-cost-plugin/releases) (lub zbuduj ze źródeł).
+2. Otwórz **Settings / Preferences** (`Ctrl+Alt+S` na Windows/Linux, `Cmd+,` na macOS) → **Plugins** → **⚙️** → **Install Plugin from Disk...** *(albo przeciągnij plik `.zip` bezpośrednio na otwarte okno IntelliJ)*.
+3. Wskaż nowy plik `.zip`, kliknij **OK** i naciśnij **Restart IDE**, gdy pojawi się prośba o restart.
+4. Po restarcie w **Settings / Preferences → Plugins → Installed → Auggie Monthly Cost (Local)** zobaczysz nowy numer wersji.
 
 ---
 
@@ -118,6 +139,7 @@ Ustawienia znajdziesz w **Settings / Preferences → Tools → Auggie Monthly Co
 
 ```text
 ├── auggie-cli-extension/               # Rozszerzenie Auggie CLI (pasek na dole w PowerShellu/terminalu + /monthly-cost)
+├── docs/images/                        # Zrzuty ekranu do dokumentacji
 └── src/main/kotlin/com/github/mc/auggiecost/
     ├── data/       # Strumieniowy czytnik JSON, parser Gson, wyszukiwanie ścieżek, agregator BigDecimal
     ├── service/    # Serwis aplikacyjny, przyrostowy cache FileChannel, WatchService, alerty budżetowe
