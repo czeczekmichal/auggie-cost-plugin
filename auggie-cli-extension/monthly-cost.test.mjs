@@ -153,14 +153,15 @@ test("separate config loading, defaults, validation, and incremental MonthlyCost
             configPath,
         });
 
-        // Write custom separate config: UTC, 12.6% System & CE, $12.00 budget, 90% warning
+        // Write custom separate config: UTC, 12.6% System & CE, $12.00 budget, 80% warning / 90% critical
         fs.writeFileSync(
             configPath,
             JSON.stringify({
                 includeSystemAndContextEngineCost: true,
                 systemAndContextEnginePercent: "12.6",
                 monthlyBudgetUsd: "12.00",
-                warningThresholdPercent: 90,
+                warningThresholdPercent: 80,
+                criticalThresholdPercent: 90,
                 useUtcTimezone: true,
                 decimalPlaces: 2,
             }),
@@ -172,7 +173,7 @@ test("separate config loading, defaults, validation, and incremental MonthlyCost
         assert.equal(formatUsdScaled(snap1.summary.rawMonthlyCostScaled, 2), "$10.00");
         assert.equal(formatUsdScaled(snap1.summary.systemAndCeMonthlyCostScaled, 2), "$1.26");
         assert.equal(formatUsdScaled(snap1.summary.monthlyCostScaled, 2), "$11.26");
-        assert.equal(snap1.summary.budgetStatus, "WARNING"); // 11.26 / 12.00 = 93.8% >= 90%
+        assert.equal(snap1.summary.budgetStatus, "CRITICAL"); // 11.26 / 12.00 = 93.8% >= 90%
 
         // Append turn in another project and bump mtime
         const otherFile = path.join(sessionsRoot, "--work--beta--", "s2.jsonl");
@@ -392,7 +393,76 @@ test("buildMonthlyCostReportLines and formatStatusBarText format budget warning 
 
         const fakeTheme = { fg: (c, t) => `[${c}:${t}]`, bold: (t) => t };
         const status = formatStatusBarText(snapshot, fakeTheme);
-        assert.equal(status, "[warning:Auggie Month: $42.00 / $50.00 (84.0%) • Today: $5.50]");
+        assert.equal(
+            status,
+            "[warning:Auggie Month: $42.00/$50.00 (84.0%, model $37.30 / sys $4.70) • Today: $5.50 (model $4.88 / sys $0.62)]",
+        );
+
+        // >= 90% switches status bar and report to error (red)
+        const criticalSnap = {
+            ...snapshot,
+            summary: {
+                ...snapshot.summary,
+                monthlyCostScaled: parseDecimalScaled("46.00"),
+                rawMonthlyCostScaled: parseDecimalScaled("40.85"),
+                systemAndCeMonthlyCostScaled: parseDecimalScaled("5.15"),
+                budgetUsagePercentScaled: parseDecimalScaled("92.0"),
+                budgetStatus: "CRITICAL",
+            },
+        };
+        assert.equal(
+            formatStatusBarText(criticalSnap, fakeTheme),
+            "[error:Auggie Month: $46.00/$50.00 (92.0%, model $40.85 / sys $5.15) • Today: $5.50 (model $4.88 / sys $0.62)]",
+        );
+
+        // No budget with overhead enabled shows Option A without budget segment
+        const noBudgetSnap = {
+            ...snapshot,
+            summary: {
+                ...snapshot.summary,
+                budgetScaled: null,
+                budgetUsagePercentScaled: null,
+                budgetStatus: "NONE",
+            },
+        };
+        assert.equal(
+            formatStatusBarText(noBudgetSnap, fakeTheme),
+            "Auggie Month: $42.00 (model $37.30 / sys $4.70) • Today: $5.50 (model $4.88 / sys $0.62)",
+        );
+
+        // Disabling System & Context Engine removes the breakdown parentheses completely
+        const noOverheadSnap = {
+            ...snapshot,
+            config: {
+                ...snapshot.config,
+                includeSystemAndContextEngineCost: false,
+            },
+            summary: {
+                ...snapshot.summary,
+                systemAndCePercentScaled: null,
+                systemAndCeMonthlyCostScaled: 0n,
+                systemAndCeTodayCostScaled: 0n,
+            },
+        };
+        assert.equal(
+            formatStatusBarText(noOverheadSnap, fakeTheme),
+            "[warning:Auggie Month: $42.00/$50.00 (84.0%) • Today: $5.50]",
+        );
+        assert.equal(
+            formatStatusBarText(
+                {
+                    ...noOverheadSnap,
+                    summary: {
+                        ...noOverheadSnap.summary,
+                        budgetScaled: null,
+                        budgetUsagePercentScaled: null,
+                        budgetStatus: "NONE",
+                    },
+                },
+                fakeTheme,
+            ),
+            "Auggie Month: $42.00 (Today: $5.50)",
+        );
 
         const report = buildMonthlyCostReportLines(snapshot, 68, null).join("\n");
         assert.ok(report.includes("System & Context Engine (12.6%)"));

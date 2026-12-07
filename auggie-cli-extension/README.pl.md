@@ -8,7 +8,7 @@ Lekkie, bezależnościowe rozszerzenie do **Auggie CLI (`1.2.0+`)**, które wyś
 
 ## Funkcje
 
-* **Dolny pasek statusu w terminalu:** automatycznie wyświetla w stopce TUI Auggie np. `Auggie Month: $12.34 (Today: $1.20)` (lub `Auggie Month: $12.34 / $50.00 (24.7%) • Today: $1.20` po ustawieniu budżetu, z kolorowaniem progu ostrzegawczego i przekroczenia).
+* **Dolny pasek statusu w terminalu:** automatycznie wyświetla w stopce TUI Auggie np. `Auggie Month: $50.20 (model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` (lub `Auggie Month: $50.20/$60.00 (83.7%, model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` po ustawieniu budżetu). Nawias `(model ... / sys ...)` znika automatycznie, gdy `includeSystemAndContextEngineCost` ma wartość `false`. Po ustawieniu budżetu tekst świeci na żółto od `>= 80%` i na czerwono od `>= 90%`.
 * **Interaktywny raport `/monthly-cost`:** otwiera okienko w terminalu z identycznym zakresem danych jak popup w IntelliJ:
   * **This month** (suma miesięczna, liczba zapytań, tokeny, kredyty)
   * **Usage (logs)** oraz osobna pozycja **System & Context Engine (`<X>%`)** (domyślnie włączona na `10%`, z obsługą ułamków np. `12.6%`)
@@ -87,6 +87,7 @@ Aby zmienić procent narzutu **System & Context Engine** lub inne ustawienia:
   "systemAndContextEnginePercent": "10",
   "monthlyBudgetUsd": "",
   "warningThresholdPercent": 80,
+  "criticalThresholdPercent": 90,
   "refreshIntervalSeconds": 15,
   "decimalPlaces": 2,
   "useUtcTimezone": false,
@@ -99,10 +100,11 @@ Aby zmienić procent narzutu **System & Context Engine** lub inne ustawienia:
 | Pole | Domyślnie | Opis |
 |---|---|---|
 | `customSessionsPath` | `""` | Własna ścieżka do `sessions-v2` (obsługuje `~/`). Puste = automatyczne wykrywanie `~/.augment/sessions-v2`. |
-| `includeSystemAndContextEngineCost` | `true` | Czy doliczać szacowany narzut System & Context Engine do kosztów z logów sesji. |
+| `includeSystemAndContextEngineCost` | `true` | Czy doliczać szacowany narzut System & Context Engine do kosztów z logów sesji (gdy `false`, nawias `(model ... / sys ...)` znika z paska). |
 | `systemAndContextEnginePercent` | `"10"` | Procent narzutu (`0–1000`; obsługuje ułamki np. `"12.6"`). |
 | `monthlyBudgetUsd` | `""` | Opcjonalny budżet miesięczny w USD (puste lub `"0"` wyłącza śledzenie budżetu). |
-| `warningThresholdPercent` | `80` | Próg procentowy (`1–100`), od którego dolny pasek zmienia kolor na ostrzegawczy. |
+| `warningThresholdPercent` | `80` | Próg procentowy (`1–100`), od którego dolny pasek zmienia kolor na żółty (ostrzegawczy). |
+| `criticalThresholdPercent` | `90` | Próg procentowy (`1–100`), od którego dolny pasek zmienia kolor na czerwony (krytyczny). |
 | `refreshIntervalSeconds` | `15` | Interwał odświeżania w tle w sekundach (`5–3600`); dodatkowo odświeża się po każdej turze odpowiedzi. |
 | `decimalPlaces` | `2` | Dokładność wyświetlania USD (`2` dla `$0.00` lub `4` dla `$0.0000`). |
 | `useUtcTimezone` | `false` | Użyj strefy UTC zamiast lokalnej strefy systemowej dla granic dnia i miesiąca. |

@@ -8,7 +8,7 @@ A zero-dependency **Auggie CLI (`1.2.0+`)** extension that displays your current
 
 ## Features
 
-* **Bottom Terminal Status Line:** Automatically displays `Auggie Month: $12.34 (Today: $1.20)` at the bottom of the interactive Auggie TUI (or `Auggie Month: $12.34 / $50.00 (24.7%) • Today: $1.20` when a monthly budget is configured, highlighted in warning/error colors when thresholds are reached).
+* **Bottom Terminal Status Line:** Automatically displays `Auggie Month: $50.20 (model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` at the bottom of the interactive Auggie TUI (or `Auggie Month: $50.20/$60.00 (83.7%, model $45.64 / sys $4.56) • Today: $5.50 (model $5.00 / sys $0.50)` when a monthly budget is configured). The `(model ... / sys ...)` breakdown automatically disappears when `includeSystemAndContextEngineCost` is `false`. Status text turns yellow at `>= 80%` and red at `>= 90%` (default thresholds).
 * **Interactive `/monthly-cost` Breakdown Overlay:** Opens a centered terminal report with:
   * **This month** total (with requests, tokens, and credits)
   * **Usage (logs)** and dedicated **System & Context Engine (`<X>%`)** estimate (enabled by default at `10%`, fractional percentages like `12.6%` supported)
@@ -87,6 +87,7 @@ To change the `System & Context Engine` percentage or customize other settings:
   "systemAndContextEnginePercent": "10",
   "monthlyBudgetUsd": "",
   "warningThresholdPercent": 80,
+  "criticalThresholdPercent": 90,
   "refreshIntervalSeconds": 15,
   "decimalPlaces": 2,
   "useUtcTimezone": false,
@@ -99,10 +100,11 @@ To change the `System & Context Engine` percentage or customize other settings:
 | Key | Default | Description |
 |---|---|---|
 | `customSessionsPath` | `""` | Custom `sessions-v2` folder path (supports `~/`). Leave empty to auto-detect `~/.augment/sessions-v2` and OS fallbacks. |
-| `includeSystemAndContextEngineCost` | `true` | Adds an estimated System & Context Engine percentage on top of direct session log costs. |
+| `includeSystemAndContextEngineCost` | `true` | Adds an estimated System & Context Engine percentage on top of direct session log costs (when `false`, `(model ... / sys ...)` is hidden from the status bar). |
 | `systemAndContextEnginePercent` | `"10"` | Overhead percentage (`0` to `1000`; fractional values such as `"12.6"` are supported). |
 | `monthlyBudgetUsd` | `""` | Optional monthly USD spending limit (empty or `"0"` disables budget tracking). |
-| `warningThresholdPercent` | `80` | Budget usage percentage (`1–100`) at which the status line switches to warning color. |
+| `warningThresholdPercent` | `80` | Budget usage percentage (`1–100`) at which the status line switches to warning (yellow) color. |
+| `criticalThresholdPercent` | `90` | Budget usage percentage (`1–100`) at which the status line switches to critical (red) color. |
 | `refreshIntervalSeconds` | `15` | Background polling interval in seconds (`5–3600`); turns also refresh immediately after each assistant reply. |
 | `decimalPlaces` | `2` | USD display precision (`2` for `$0.00` or `4` for `$0.0000`). |
 | `useUtcTimezone` | `false` | Use UTC instead of the local system timezone for day and month boundaries. |

@@ -72,7 +72,8 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         val budgetField = textFields[1]
         val spinners = UIUtil.findComponentsOfType(panel, JBIntSpinner::class.java)
         val warningSpinner = spinners[0]
-        val refreshSpinner = spinners[1]
+        val criticalSpinner = spinners[1]
+        val refreshSpinner = spinners[2]
         @Suppress("UNCHECKED_CAST")
         val decimalCombo = UIUtil.findComponentOfType(panel, ComboBox::class.java) as ComboBox<Int>
         val checkBoxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
@@ -88,7 +89,8 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         sessionsField.text = "/tmp/custom-sessions"
         overheadField.text = "12.6"
         budgetField.text = "75.25"
-        warningSpinner.number = 90
+        warningSpinner.number = 85
+        criticalSpinner.number = 95
         notifyCheckBox.isSelected = false
         refreshSpinner.number = 45
         decimalCombo.selectedItem = 4
@@ -106,7 +108,8 @@ class AuggieCostConfigurablePlatformTest : BasePlatformTestCase() {
         assertTrue(settings.state.includeSystemAndContextEngineCost)
         assertEquals("12.6", settings.state.systemAndContextEnginePercent)
         assertEquals("75.25", settings.state.monthlyBudgetUsd)
-        assertEquals(90, settings.state.warningThresholdPercent)
+        assertEquals(85, settings.state.warningThresholdPercent)
+        assertEquals(95, settings.state.criticalThresholdPercent)
         assertFalse(settings.state.notifyOnBudgetThreshold)
         assertEquals(45, settings.state.refreshIntervalSeconds)
         assertEquals(4, settings.state.decimalPlaces)

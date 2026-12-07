@@ -31,7 +31,7 @@ internal object AuggieCostUiFormatting {
 
     fun foregroundForBudgetStatus(status: BudgetStatus): Color = when (status) {
         BudgetStatus.WARNING -> WARNING_COLOR
-        BudgetStatus.EXCEEDED -> EXCEEDED_COLOR
+        BudgetStatus.CRITICAL, BudgetStatus.EXCEEDED -> EXCEEDED_COLOR
         BudgetStatus.NONE, BudgetStatus.NORMAL -> defaultStatusBarForeground()
     }
 
@@ -119,20 +119,19 @@ internal object AuggieCostUiFormatting {
             append(" (").append(escapeHtml(formatRequestCount(summary.monthlyRequests))).append(")<br/>")
 
             summary.systemAndCePercent?.let { percent ->
-                val rawCost = escapeHtml(MonthlyCostAggregator.formatUsd(summary.rawMonthlyCostUsd, decimals))
-                val overheadCost = escapeHtml(
-                    MonthlyCostAggregator.formatUsd(summary.systemAndCeMonthlyCostUsd, decimals),
+                appendOverheadBreakdownLines(
+                    rawCost = summary.rawMonthlyCostUsd,
+                    overheadCost = summary.systemAndCeMonthlyCostUsd,
+                    percent = percent,
+                    decimals = decimals,
                 )
-                val percentLabel = escapeHtml(MonthlyCostAggregator.formatPercent(percent))
-                append("&nbsp;&nbsp;Usage (logs): ").append(rawCost).append("<br/>")
-                append("&nbsp;&nbsp;System &amp; Context Engine (").append(percentLabel).append("%): ")
-                    .append(overheadCost).append("<br/>")
             }
 
             val budgetText = formatBudgetProgressText(summary, decimals)
             if (budgetText != null) {
                 val statusSuffix = when (summary.budgetStatus) {
                     BudgetStatus.WARNING -> " — Warning"
+                    BudgetStatus.CRITICAL -> " — Critical"
                     BudgetStatus.EXCEEDED -> " — Exceeded"
                     else -> ""
                 }
@@ -141,6 +140,14 @@ internal object AuggieCostUiFormatting {
 
             append("Today: ").append(todayCost)
             append(" (").append(escapeHtml(formatRequestCount(summary.todayRequests))).append(")<br/>")
+            summary.systemAndCePercent?.let { percent ->
+                appendOverheadBreakdownLines(
+                    rawCost = summary.rawTodayCostUsd,
+                    overheadCost = summary.systemAndCeTodayCostUsd,
+                    percent = percent,
+                    decimals = decimals,
+                )
+            }
             append("Scope: ").append(scopeLabel).append("<br/>")
             append("Updated: ").append(lastUpdated).append("<br/>")
 
@@ -156,5 +163,19 @@ internal object AuggieCostUiFormatting {
             append("<i>Click for breakdown (local machine only)</i>")
             append("</body></html>")
         }
+    }
+
+    private fun StringBuilder.appendOverheadBreakdownLines(
+        rawCost: BigDecimal,
+        overheadCost: BigDecimal,
+        percent: BigDecimal,
+        decimals: Int,
+    ) {
+        val rawStr = escapeHtml(MonthlyCostAggregator.formatUsd(rawCost, decimals))
+        val overheadStr = escapeHtml(MonthlyCostAggregator.formatUsd(overheadCost, decimals))
+        val percentStr = escapeHtml(MonthlyCostAggregator.formatPercent(percent))
+        append("&nbsp;&nbsp;Usage (logs): ").append(rawStr).append("<br/>")
+        append("&nbsp;&nbsp;System &amp; Context Engine (").append(percentStr).append("%): ")
+            .append(overheadStr).append("<br/>")
     }
 }

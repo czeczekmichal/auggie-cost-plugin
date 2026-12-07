@@ -22,6 +22,7 @@ class MonthlyCostAggregator {
         warningThresholdPercent: Int = DEFAULT_WARNING_THRESHOLD_PERCENT,
         projectFilter: String? = null,
         systemAndCeOverheadPercent: BigDecimal? = null,
+        criticalThresholdPercent: Int = DEFAULT_CRITICAL_THRESHOLD_PERCENT,
     ): MonthlyCostSummary = aggregate(
         turns = turns.asSequence(),
         targetDate = targetDate,
@@ -30,6 +31,7 @@ class MonthlyCostAggregator {
         warningThresholdPercent = warningThresholdPercent,
         projectFilter = projectFilter,
         systemAndCeOverheadPercent = systemAndCeOverheadPercent,
+        criticalThresholdPercent = criticalThresholdPercent,
     )
 
     /**
@@ -43,6 +45,7 @@ class MonthlyCostAggregator {
         warningThresholdPercent: Int = DEFAULT_WARNING_THRESHOLD_PERCENT,
         projectFilter: String? = null,
         systemAndCeOverheadPercent: BigDecimal? = null,
+        criticalThresholdPercent: Int = DEFAULT_CRITICAL_THRESHOLD_PERCENT,
     ): MonthlyCostSummary {
         val targetMonth = YearMonth.from(targetDate)
         val normalizedFilter = projectFilter
@@ -167,6 +170,10 @@ class MonthlyCostAggregator {
             budgetUsagePercent = scaledCostPercent.divide(effectiveBudget, PERCENT_SCALE, RoundingMode.HALF_UP)
             budgetStatus = when {
                 totalMonthlyCostUsd.compareTo(effectiveBudget) >= 0 -> BudgetStatus.EXCEEDED
+                criticalThresholdPercent > 0 &&
+                    scaledCostPercent.compareTo(
+                        effectiveBudget.multiply(BigDecimal.valueOf(criticalThresholdPercent.toLong())),
+                    ) >= 0 -> BudgetStatus.CRITICAL
                 warningThresholdPercent > 0 &&
                     scaledCostPercent.compareTo(
                         effectiveBudget.multiply(BigDecimal.valueOf(warningThresholdPercent.toLong())),
@@ -214,6 +221,7 @@ class MonthlyCostAggregator {
 
     companion object {
         const val DEFAULT_WARNING_THRESHOLD_PERCENT = 80
+        const val DEFAULT_CRITICAL_THRESHOLD_PERCENT = 90
         private const val PERCENT_SCALE = 2
         private val ONE_HUNDRED = BigDecimal(100)
 

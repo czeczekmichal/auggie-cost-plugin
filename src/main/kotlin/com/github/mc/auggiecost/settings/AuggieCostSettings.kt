@@ -77,6 +77,7 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
         var customSessionsPath by string("")
         var monthlyBudgetUsd by string("")
         var warningThresholdPercent by property(DEFAULT_WARNING_THRESHOLD_PERCENT)
+        var criticalThresholdPercent by property(DEFAULT_CRITICAL_THRESHOLD_PERCENT)
         var notifyOnBudgetThreshold by property(true)
         var refreshIntervalSeconds by property(DEFAULT_REFRESH_INTERVAL_SECONDS)
         var decimalPlaces by property(DEFAULT_DECIMAL_PLACES)
@@ -106,6 +107,12 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
      */
     fun effectiveWarningThresholdPercent(): Int =
         state.warningThresholdPercent.coerceIn(MIN_WARNING_THRESHOLD_PERCENT, MAX_WARNING_THRESHOLD_PERCENT)
+
+    /**
+     * Returns the critical (red) threshold percentage clamped to `1..100`.
+     */
+    fun effectiveCriticalThresholdPercent(): Int =
+        state.criticalThresholdPercent.coerceIn(MIN_WARNING_THRESHOLD_PERCENT, MAX_WARNING_THRESHOLD_PERCENT)
 
     /**
      * Returns the refresh interval in seconds clamped to `5..3600`.
@@ -139,6 +146,7 @@ class AuggieCostSettings : SimplePersistentStateComponent<AuggieCostSettings.Sta
         const val MIN_WARNING_THRESHOLD_PERCENT = 1
         const val MAX_WARNING_THRESHOLD_PERCENT = 100
         const val DEFAULT_WARNING_THRESHOLD_PERCENT = 80
+        const val DEFAULT_CRITICAL_THRESHOLD_PERCENT = 90
 
         const val MIN_REFRESH_INTERVAL_SECONDS = 5
         const val MAX_REFRESH_INTERVAL_SECONDS = 3600

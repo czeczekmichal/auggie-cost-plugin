@@ -25,6 +25,7 @@ data class AuggieCostSnapshot(
     val errorMessage: String?,
     val targetDate: LocalDate,
     val warningThresholdPercent: Int = MonthlyCostAggregator.DEFAULT_WARNING_THRESHOLD_PERCENT,
+    val criticalThresholdPercent: Int = MonthlyCostAggregator.DEFAULT_CRITICAL_THRESHOLD_PERCENT,
 ) {
     /**
      * Returns either [globalSummary] or an in-memory filtered [MonthlyCostSummary] for
@@ -46,6 +47,7 @@ data class AuggieCostSnapshot(
             warningThresholdPercent = warningThresholdPercent,
             projectFilter = projectBasePath,
             systemAndCeOverheadPercent = globalSummary.systemAndCePercent,
+            criticalThresholdPercent = criticalThresholdPercent,
         )
     }
 
@@ -59,6 +61,7 @@ data class AuggieCostSnapshot(
             budgetUsd: BigDecimal? = null,
             warningThresholdPercent: Int = MonthlyCostAggregator.DEFAULT_WARNING_THRESHOLD_PERCENT,
             systemAndCePercent: BigDecimal? = null,
+            criticalThresholdPercent: Int = MonthlyCostAggregator.DEFAULT_CRITICAL_THRESHOLD_PERCENT,
         ): AuggieCostSnapshot {
             val effectiveBudget = budgetUsd?.takeIf { it.compareTo(BigDecimal.ZERO) > 0 }
             val effectivePercent = systemAndCePercent?.takeIf { it >= BigDecimal.ZERO }
@@ -94,6 +97,7 @@ data class AuggieCostSnapshot(
                 errorMessage = null,
                 targetDate = targetDate,
                 warningThresholdPercent = warningThresholdPercent,
+                criticalThresholdPercent = criticalThresholdPercent,
             )
         }
     }

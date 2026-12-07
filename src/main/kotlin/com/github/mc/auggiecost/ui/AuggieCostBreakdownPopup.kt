@@ -395,7 +395,7 @@ object AuggieCostBreakdownPopup {
             add(
                 JBLabel(valueText).apply {
                     font = JBFont.label().asBold()
-                    if (status == BudgetStatus.WARNING || status == BudgetStatus.EXCEEDED) {
+                    if (status.isAlert()) {
                         foreground = AuggieCostUiFormatting.foregroundForBudgetStatus(status)
                     }
                 },
@@ -433,7 +433,7 @@ object AuggieCostBreakdownPopup {
             add(
                 JBLabel(progressText).apply {
                     font = JBFont.small().asBold()
-                    if (summary.budgetStatus == BudgetStatus.WARNING || summary.budgetStatus == BudgetStatus.EXCEEDED) {
+                    if (summary.budgetStatus.isAlert()) {
                         foreground = AuggieCostUiFormatting.foregroundForBudgetStatus(summary.budgetStatus)
                     }
                 },
@@ -453,7 +453,7 @@ object AuggieCostBreakdownPopup {
             alignmentX = JComponent.LEFT_ALIGNMENT
             preferredSize = Dimension(JBUI.scale(POPUP_WIDTH - 28), JBUI.scale(6))
             maximumSize = Dimension(Int.MAX_VALUE, JBUI.scale(6))
-            if (summary.budgetStatus == BudgetStatus.WARNING || summary.budgetStatus == BudgetStatus.EXCEEDED) {
+            if (summary.budgetStatus.isAlert()) {
                 foreground = AuggieCostUiFormatting.foregroundForBudgetStatus(summary.budgetStatus)
             }
         }

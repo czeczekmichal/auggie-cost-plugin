@@ -42,6 +42,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     systemAndContextEnginePercent: "10",
     monthlyBudgetUsd: "",
     warningThresholdPercent: 80,
+    criticalThresholdPercent: 90,
     refreshIntervalSeconds: 15,
     decimalPlaces: 2,
     useUtcTimezone: false,
@@ -206,6 +207,13 @@ export function getDefaultConfigPath(env = process.env, homeDir = os.homedir()) 
     return path.join(getAugmentConfigDir(env, homeDir), CONFIG_FILENAME);
 }
 
+function normalizeThresholdPercent(rawValue, fallback) {
+    const parsed = Number(rawValue);
+    return Number.isFinite(parsed)
+        ? Math.max(1, Math.min(100, Math.round(parsed)))
+        : fallback;
+}
+
 export function normalizeConfig(raw = {}) {
     const customSessionsPath = typeof raw.customSessionsPath === "string"
         ? raw.customSessionsPath.trim().slice(0, MAX_PATH_FIELD_LENGTH)
@@ -226,10 +234,14 @@ export function normalizeConfig(raw = {}) {
         ? (typeof rawBudget === "number" ? String(rawBudget) : String(rawBudget).trim())
         : "";
 
-    const rawWarning = Number(raw.warningThresholdPercent);
-    const warningThresholdPercent = Number.isFinite(rawWarning)
-        ? Math.max(1, Math.min(100, Math.round(rawWarning)))
-        : DEFAULT_CONFIG.warningThresholdPercent;
+    const warningThresholdPercent = normalizeThresholdPercent(
+        raw.warningThresholdPercent,
+        DEFAULT_CONFIG.warningThresholdPercent,
+    );
+    const criticalThresholdPercent = normalizeThresholdPercent(
+        raw.criticalThresholdPercent,
+        DEFAULT_CONFIG.criticalThresholdPercent,
+    );
 
     const rawRefresh = Number(raw.refreshIntervalSeconds);
     const refreshIntervalSeconds = Number.isFinite(rawRefresh)
@@ -246,6 +258,7 @@ export function normalizeConfig(raw = {}) {
         systemAndContextEnginePercent,
         monthlyBudgetUsd,
         warningThresholdPercent,
+        criticalThresholdPercent,
         refreshIntervalSeconds,
         decimalPlaces,
         useUtcTimezone,
@@ -995,6 +1008,7 @@ export function aggregateMonthlyCost({
     useUtcTimezone = false,
     monthlyBudgetScaled = null,
     warningThresholdPercent = 80,
+    criticalThresholdPercent = 90,
     projectFilter = null,
     systemAndCeOverheadPercentScaled = null,
 }) {
@@ -1112,6 +1126,11 @@ export function aggregateMonthlyCost({
         budgetUsagePercentScaled = divRoundHalfUp(monthlyCostScaled * ONE_HUNDRED * SCALE_FACTOR, effectiveBudget);
         if (monthlyCostScaled >= effectiveBudget) {
             budgetStatus = "EXCEEDED";
+        } else if (
+            criticalThresholdPercent > 0
+            && monthlyCostScaled * ONE_HUNDRED >= effectiveBudget * BigInt(criticalThresholdPercent)
+        ) {
+            budgetStatus = "CRITICAL";
         } else if (
             warningThresholdPercent > 0
             && monthlyCostScaled * ONE_HUNDRED >= effectiveBudget * BigInt(warningThresholdPercent)
@@ -1304,6 +1323,7 @@ export class MonthlyCostTracker {
             useUtcTimezone: config.useUtcTimezone,
             monthlyBudgetScaled: budgetScaled,
             warningThresholdPercent: config.warningThresholdPercent,
+            criticalThresholdPercent: config.criticalThresholdPercent,
             projectFilter,
             systemAndCeOverheadPercentScaled: overheadPercentScaled,
         });
@@ -1380,17 +1400,32 @@ export function formatStatusBarText(snapshot, theme = null) {
             ? sanitizeTerminalText(extractProjectDisplayName(cwd), MAX_TEXT_FIELD_LENGTH).trim()
             : "";
         const scopePrefix = safeProjName ? `[${safeProjName}] ` : "";
+        const showOverheadBreakdown = summary.systemAndCePercentScaled !== null;
+
+        let monthlyBreakdown = "";
+        let todayBreakdown = "";
+        if (showOverheadBreakdown) {
+            const monthlyRawStr = formatUsdScaled(summary.rawMonthlyCostScaled ?? 0n, decimals);
+            const monthlySysStr = formatUsdScaled(summary.systemAndCeMonthlyCostScaled ?? 0n, decimals);
+            const todayRawStr = formatUsdScaled(summary.rawTodayCostScaled ?? 0n, decimals);
+            const todaySysStr = formatUsdScaled(summary.systemAndCeTodayCostScaled ?? 0n, decimals);
+            monthlyBreakdown = `model ${monthlyRawStr} / sys ${monthlySysStr}`;
+            todayBreakdown = ` (model ${todayRawStr} / sys ${todaySysStr})`;
+        }
 
         if (summary.budgetScaled !== null && summary.budgetUsagePercentScaled !== null) {
             const budgetStr = formatUsdScaled(summary.budgetScaled, decimals);
             const pctStr = formatScaledDecimal(summary.budgetUsagePercentScaled, 1);
-            label = `${scopePrefix}Auggie Month: ${monthlyStr} / ${budgetStr} (${pctStr}%) • Today: ${todayStr}`;
+            const monthMeta = showOverheadBreakdown ? `${pctStr}%, ${monthlyBreakdown}` : `${pctStr}%`;
+            label = `${scopePrefix}Auggie Month: ${monthlyStr}/${budgetStr} (${monthMeta}) • Today: ${todayStr}${todayBreakdown}`;
+        } else if (showOverheadBreakdown) {
+            label = `${scopePrefix}Auggie Month: ${monthlyStr} (${monthlyBreakdown}) • Today: ${todayStr}${todayBreakdown}`;
         } else {
             label = `${scopePrefix}Auggie Month: ${monthlyStr} (Today: ${todayStr})`;
         }
     }
 
-    if (summary.budgetStatus === "EXCEEDED") {
+    if (summary.budgetStatus === "EXCEEDED" || summary.budgetStatus === "CRITICAL") {
         return safeThemeFg(theme, "error", label);
     }
     if (summary.budgetStatus === "WARNING") {
@@ -1480,7 +1515,7 @@ export function buildMonthlyCostReportLines(snapshot, innerWidth = 68, theme = n
     );
     lines.push("");
 
-    const budgetColor = summary.budgetStatus === "EXCEEDED"
+    const budgetColor = summary.budgetStatus === "EXCEEDED" || summary.budgetStatus === "CRITICAL"
         ? "error"
         : summary.budgetStatus === "WARNING"
             ? "warning"
