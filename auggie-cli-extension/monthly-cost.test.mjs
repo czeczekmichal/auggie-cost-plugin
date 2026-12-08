@@ -17,6 +17,7 @@ import auggieMonthlyCostExtension, {
     formatUsdScaled,
     loadConfigFromFile,
     multiplyScaledByPercent,
+    normalizeOverlayKey,
     parseDecimalScaled,
     parseSessionFile,
     readJsonObjectsFromFile,
@@ -652,5 +653,104 @@ test("MonthlyCostTracker invalidates cache when file inode changes and clears st
         tracker.clear();
         assert.equal(tracker.fileCache.size, 0);
         assert.equal(tracker.lastSnapshot, null);
+    });
+});
+
+test("overlay closes on legacy Esc, Kitty/xterm Esc sequences, and host keybindings (ignoring key release)", async () => {
+    // Unit checks for key normalization across terminal protocols
+    assert.equal(normalizeOverlayKey("\x1b"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27u"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27;1u"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27;1:1u"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27;1:2u"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27:27;1u"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27;1;27~"), "\x1b");
+    assert.equal(normalizeOverlayKey("\x1b[27;1:3u"), ""); // release ignored
+    assert.equal(normalizeOverlayKey("\x1b[13u"), "\r");
+    assert.equal(normalizeOverlayKey("\x1b[57414;1u"), "\r");
+    assert.equal(normalizeOverlayKey("\x1b[99;5u"), "\x03");
+    assert.equal(normalizeOverlayKey("\x1b[113u"), "q");
+    assert.equal(normalizeOverlayKey("\x1b[114;2u"), "r");
+
+    await withTempDir(async (dir) => {
+        const augmentDir = path.join(dir, ".augment");
+        fs.mkdirSync(path.join(augmentDir, "sessions-v2"), { recursive: true });
+        const prevAugmentHome = process.env.AUGMENT_HOME;
+        process.env.AUGMENT_HOME = augmentDir;
+
+        try {
+            const commands = new Map();
+            const handlers = new Map();
+            const pi = {
+                on: (evt, fn) => {
+                    if (!handlers.has(evt)) handlers.set(evt, []);
+                    handlers.get(evt).push(fn);
+                },
+                registerCommand: (name, def) => commands.set(name, def),
+            };
+            auggieMonthlyCostExtension(pi);
+
+            const fakeTheme = { fg: (_c, t) => t, bold: (t) => t };
+            const testOverlayInput = async (inputSeq, kbArg = {}) => {
+                let doneCount = 0;
+                const ctx = {
+                    hasUI: true,
+                    cwd: dir,
+                    ui: {
+                        theme: fakeTheme,
+                        setStatus: () => {},
+                        notify: () => {},
+                        custom: async (factory) => {
+                            const comp = factory(
+                                { terminal: { rows: 14 }, requestRender: () => {} },
+                                fakeTheme,
+                                kbArg,
+                                () => { doneCount++; },
+                            );
+                            comp.render(74);
+                            comp.handleInput(inputSeq);
+                        },
+                    },
+                };
+                await commands.get("monthly-cost").handler("", ctx);
+                return doneCount;
+            };
+
+            // Various Esc encodings close the overlay cleanly
+            assert.equal(await testOverlayInput("\x1b"), 1);
+            assert.equal(await testOverlayInput("\x1b\x1b"), 1);
+            assert.equal(await testOverlayInput("\x1b[27u"), 1);
+            assert.equal(await testOverlayInput("\x1b[27;1u"), 1);
+            assert.equal(await testOverlayInput("\x1b[27;1:1u"), 1);
+            assert.equal(await testOverlayInput("\x1b[27;1;27~"), 1);
+            assert.equal(await testOverlayInput("\x1b[99;5u"), 1);
+
+            // Key release event must not close
+            assert.equal(await testOverlayInput("\x1b[27;1:3u"), 0);
+
+            // Host KeybindingsManager delegation (e.g. pi-tui tui.select.cancel) + safe error handling
+            assert.equal(
+                await testOverlayInput("custom-cancel-seq", {
+                    matches: (seq, action) => seq === "custom-cancel-seq" && action === "tui.select.cancel",
+                }),
+                1,
+            );
+            assert.equal(
+                await testOverlayInput("\x1b[27u", {
+                    matches: () => { throw new Error("unknown action id"); },
+                }),
+                1,
+            );
+
+            for (const fn of handlers.get("session_shutdown") ?? []) {
+                await fn({}, { hasUI: false });
+            }
+        } finally {
+            if (prevAugmentHome === undefined) {
+                delete process.env.AUGMENT_HOME;
+            } else {
+                process.env.AUGMENT_HOME = prevAugmentHome;
+            }
+        }
     });
 });
