@@ -1647,10 +1647,61 @@ export function buildMonthlyCostReportLines(snapshot, innerWidth = 68, theme = n
     return lines;
 }
 
+const KITTY_CSI_U_RE = /^\x1B\[(\d+)(?::[0-9:]*)?(?:;(\d*)(?::(\d+))?(?:;[0-9:]*)?)?u$/;
+const XTERM_MODIFY_OTHER_KEYS_RE = /^\x1B\[27;(\d+);(\d+)~$/;
+const KITTY_UP_ARROW_RE = /^\x1B\[1;\d+(?::[12])?A$/;
+const KITTY_DOWN_ARROW_RE = /^\x1B\[1;\d+(?::[12])?B$/;
+
+function parseKittyCsiU(data) {
+    const match = KITTY_CSI_U_RE.exec(data);
+    if (!match) return null;
+    const codepoint = Number(match[1]);
+    const modifiers = match[2] ? Number(match[2]) : 1;
+    const eventType = match[3] ? Number(match[3]) : 1;
+    return { codepoint, modifiers, eventType };
+}
+
+export function normalizeOverlayKey(data) {
+    if (typeof data !== "string" || data.length === 0) return "";
+    const kitty = parseKittyCsiU(data);
+    if (kitty) {
+        if (kitty.eventType === 3) return ""; // Ignore key-release events
+        if (kitty.codepoint === 27) return "\x1b";
+        if (kitty.codepoint === 13 || kitty.codepoint === 10 || kitty.codepoint === 57414) return "\r";
+        if (kitty.codepoint === 99 && ((kitty.modifiers - 1) & 4) !== 0) return "\x03";
+        if ((kitty.modifiers === 1 || kitty.modifiers === 2) && kitty.codepoint >= 32 && kitty.codepoint <= 126) {
+            return String.fromCharCode(kitty.codepoint);
+        }
+        return data;
+    }
+    const xterm = XTERM_MODIFY_OTHER_KEYS_RE.exec(data);
+    if (xterm) {
+        const keyCode = Number(xterm[2]);
+        const modifiers = Number(xterm[1]);
+        if (keyCode === 27) return "\x1b";
+        if (keyCode === 13 || keyCode === 10) return "\r";
+        if ((keyCode === 99 || keyCode === 67) && ((modifiers - 1) & 4) !== 0) return "\x03";
+    }
+    return data;
+}
+
+function matchesKeybinding(kb, data, actionIds) {
+    if (!kb || typeof kb.matches !== "function") return false;
+    for (const actionId of actionIds) {
+        try {
+            if (kb.matches(data, actionId)) return true;
+        } catch {
+            // Ignore unknown action identifiers across host versions
+        }
+    }
+    return false;
+}
+
 class MonthlyCostOverlayComponent {
-    constructor({ tui, theme, done, tracker, ctx, onStatusUpdated }) {
+    constructor({ tui, theme, kb = null, done, tracker, ctx, onStatusUpdated }) {
         this.tui = tui;
         this.theme = theme;
+        this.kb = kb;
         this.done = done;
         this.tracker = tracker;
         this.ctx = ctx;
@@ -1663,17 +1714,29 @@ class MonthlyCostOverlayComponent {
     invalidate() {}
 
     handleInput(data) {
-        if (data === "\x1b" || data === "\r" || data === "\n" || data === "q" || data === "Q" || data === "\x03") {
+        if (typeof data !== "string" || data.length === 0) return;
+        const key = normalizeOverlayKey(data);
+
+        if (
+            matchesKeybinding(this.kb, data, ["tui.select.cancel", "tui.select.confirm", "selectCancel", "selectConfirm"])
+            || key === "\x1b"
+            || key === "\x1b\x1b"
+            || key === "\r"
+            || key === "\n"
+            || key === "q"
+            || key === "Q"
+            || key === "\x03"
+        ) {
             this.done(undefined);
             return;
         }
-        if (data === "r" || data === "R") {
+        if (key === "r" || key === "R") {
             this.tracker.refresh({ cwd: this.ctx.cwd });
             this.onStatusUpdated(this.ctx);
             this.tui.requestRender();
             return;
         }
-        if (data === "p" || data === "P") {
+        if (key === "p" || key === "P") {
             const current = this.tracker.lastSnapshot?.config?.currentProjectOnly ?? false;
             this.tracker.scopeOverride = !current;
             this.tracker.refresh({ cwd: this.ctx.cwd });
@@ -1682,12 +1745,24 @@ class MonthlyCostOverlayComponent {
             this.tui.requestRender();
             return;
         }
-        if (data === "\x1b[A" || data === "k") {
+        if (
+            matchesKeybinding(this.kb, data, ["tui.select.up", "selectUp"])
+            || key === "\x1b[A"
+            || key === "\x1bOA"
+            || KITTY_UP_ARROW_RE.test(key)
+            || key === "k"
+        ) {
             this.scrollOffset = Math.max(0, this.scrollOffset - 1);
             this.tui.requestRender();
             return;
         }
-        if (data === "\x1b[B" || data === "j") {
+        if (
+            matchesKeybinding(this.kb, data, ["tui.select.down", "selectDown"])
+            || key === "\x1b[B"
+            || key === "\x1bOB"
+            || KITTY_DOWN_ARROW_RE.test(key)
+            || key === "j"
+        ) {
             const maxOffset = Math.max(0, this.lastTotalLines - this.lastMaxBodyLines);
             this.scrollOffset = Math.min(maxOffset, this.scrollOffset + 1);
             this.tui.requestRender();
@@ -1871,9 +1946,10 @@ export default function auggieMonthlyCostExtension(pi) {
             }
 
             await ctx.ui.custom(
-                (tui, theme, _kb, done) => new MonthlyCostOverlayComponent({
+                (tui, theme, kb, done) => new MonthlyCostOverlayComponent({
                     tui,
                     theme,
+                    kb,
                     done,
                     tracker,
                     ctx,
